@@ -1,8 +1,8 @@
 # Lets GitHub deploy this project to Fly.io. Run it in your own terminal:
 #   powershell -ExecutionPolicy Bypass -File deploy\connect-fly.ps1
-# Later, to replace only the Fly token, add -TokenOnly.
+# Later, add -TokenOnly to replace only the Fly token, or -AdminOnly to replace a forgotten first password.
 # Everything goes straight to GitHub's secrets. Nothing is shown or saved on this computer.
-param([switch]$TokenOnly)
+param([switch]$TokenOnly, [switch]$AdminOnly)
 $ErrorActionPreference = "Stop"
 $Repository = "vishalwaghmare79/ReceiptFlow"
 
@@ -11,14 +11,22 @@ function Save-Secret($Name, $Value) {
     if ($LASTEXITCODE -ne 0) { throw "Saving $Name on GitHub did not work." }
 }
 
+function Read-Password($Prompt) {
+    $secure = Read-Host $Prompt -AsSecureString
+    return (New-Object System.Net.NetworkCredential("", $secure)).Password
+}
+
 if (-not $TokenOnly) {
     Write-Host "`n1. Choose the first admin. You will change this password when you first log in."
     $email = (Read-Host "Admin email").Trim()
     if ($email -notmatch '^\S+@\S+\.\S+$') { throw "That is not an email address." }
-    $secure = Read-Host "Temporary password, at least 12 characters (it stays invisible)" -AsSecureString
-    $password = (New-Object System.Net.NetworkCredential("", $secure)).Password
-    if ($password -notmatch '^[\x21-\x7E]{12,128}$') {
-        throw "Use 12 to 128 letters, numbers and symbols, without spaces."
+    while ($true) {
+        $password = Read-Password "Temporary password, at least 12 characters (it stays invisible)"
+        if ($password -notmatch '^[\x21-\x7E]{12,128}$') {
+            Write-Host "Use 12 to 128 letters, numbers and symbols, without spaces."
+        } elseif ($password -cne (Read-Password "The same password again")) {
+            Write-Host "They are different. Try again."
+        } else { break }
     }
     $settings = @("ADMIN_EMAIL=$email", "ADMIN_PASSWORD=$password")
 
@@ -33,6 +41,11 @@ if (-not $TokenOnly) {
         }
     }
     Save-Secret "APP_SETTINGS" ($settings -join "`n")
+}
+
+if ($AdminOnly) {
+    Write-Host "`nDone. The next deployment will use this password."
+    exit
 }
 
 Write-Host "`n2. Create a deploy token on this page and press its copy button. Then come back here."
