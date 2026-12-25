@@ -62,7 +62,14 @@ export const createMessaging = ({ clientId, brokers, prefix }: Options) => {
    */
   const startConsumer = async (group: string, topics: string[], handler: Handler) => {
     const consumer = kafka.consumer({
-      kafkaJS: { groupId: prefix + group, fromBeginning: true, autoCommit: false },
+      kafkaJS: {
+        groupId: prefix + group,
+        fromBeginning: true,
+        autoCommit: false,
+        // After a crash, the next worker can start once Kafka gives up on the old one.
+        sessionTimeout: 10_000,
+        heartbeatInterval: 3_000,
+      },
       "max.poll.interval.ms": LONGEST_JOB_MS,
     });
     await consumer.connect();

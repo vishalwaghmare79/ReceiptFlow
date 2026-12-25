@@ -95,9 +95,27 @@ npm run typecheck
 
 For this amount of work, yes. A job queue would be lighter. Kafka is here because several services will read the same events independently, and because events can be replayed after fixing a bug.
 
+### Deployment
+
+Every push to `main` runs the checks above on GitHub. Only if they all pass is it deployed to [Fly.io](https://fly.io).
+
+- **One small server runs everything:** PostgreSQL, Kafka, the API and the AI worker. A real company would run them separately, as `compose.yaml` does. Here it keeps the cost near zero.
+- **It sleeps when nobody is using it** and wakes on the next visit.
+- **It limits itself.** Fly has no spending cap, so the server counts the hours it is awake and stops at `MAX_HOURS_PER_MONTH` until the next month.
+- **Each program has its own system user.** The AI worker cannot read the database or its password.
+- **If one program crashes, everything restarts** in a known state. Tests included a sudden power cut, and no receipt was lost.
+
+To run the same server on your computer:
+
+```bash
+docker build -f deploy/Dockerfile -t receiptflow .
+docker run --memory 1g -p 4100:4100 -v receiptflow-data:/data -e WEB_ORIGIN=http://localhost:4100 \
+  -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD="choose a long one" receiptflow
+```
+
 ## Known limits
 
-- Receipt files are kept on the server's disk. Deploying will need shared storage such as S3.
+- Receipt files are kept on the server's disk, so there can be only one server. More would need shared storage such as S3.
 
 - Login attempts are counted in memory, so running several API servers would need a shared counter.
 - There is no "forgot password" email yet. An admin resets passwords.

@@ -13,6 +13,7 @@ import { expenseRoutes } from "./expenses/routes.js";
 import { errorHandler, unknownRoute } from "./errors.js";
 import { logger } from "./logger.js";
 import { Role } from "./generated/prisma/client.js";
+import { website } from "./website.js";
 
 export const createApp = () => {
   const app = express();
@@ -29,7 +30,12 @@ export const createApp = () => {
       },
     }),
   );
-  app.use(helmet());
+  app.use(
+    helmet({
+      // The upload form shows a preview of the chosen picture, which browsers give a "blob:" address.
+      contentSecurityPolicy: { directives: { "img-src": ["'self'", "blob:", "data:"] } },
+    }),
+  );
 
   app.get("/health", async (_req, res) => {
     await db.$queryRaw`SELECT 1`;
@@ -54,7 +60,8 @@ export const createApp = () => {
 
   api.use("/expenses", requireLogin, requireOwnPassword, expenseRoutes());
 
-  app.use("/api", api);
+  app.use("/api", api, unknownRoute);
+  if (config.WEB_DIR) app.use(website(config.WEB_DIR));
   app.use(unknownRoute, errorHandler);
   return app;
 };

@@ -1,0 +1,42 @@
+# One small server on Fly.io, set up to cost as little as possible.
+app = "receiptflow"
+primary_region = "sin"
+# Time to stop the database and Kafka cleanly.
+kill_timeout = "60s"
+
+[build]
+  dockerfile = "deploy/Dockerfile"
+
+[env]
+  WEB_ORIGIN = "https://receiptflow.fly.dev"
+  # Fly has no spending cap, so the server stops itself after this many hours awake in a month.
+  MAX_HOURS_PER_MONTH = "50"
+
+[http_service]
+  internal_port = 4100
+  force_https = true
+  # Sleeps when nobody is using it, and wakes on the next visit.
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "180s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
+
+# Stopping on purpose at the monthly limit must not count as a failure.
+[[restart]]
+  policy = "on-failure"
+  retries = 3
+
+[mounts]
+  source = "data"
+  destination = "/data"
+  initial_size = "1gb"

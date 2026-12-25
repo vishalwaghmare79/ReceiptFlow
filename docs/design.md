@@ -265,7 +265,11 @@ For real company receipts, a paid service is needed. Some paid prices, checked o
 
 Development runs entirely on your computer with Docker and costs nothing.
 
-For AWS, one small server runs all the containers. Kafka runs in one of those containers, because Amazon's managed Kafka is priced for much larger systems. With a single server there is one copy of each event, which is fine for a demo; a real company would run three. New AWS accounts get $100 in credit and can earn up to $100 more, valid for six months; people who already had an account do not qualify. **I have not confirmed the server price,** so we check it on AWS's own page and agree a limit before creating anything.
+The project is hosted on **Fly.io's Free plan**, which includes $5 of usage a month. One small server (1 GB of memory, in Singapore) runs PostgreSQL, Kafka, the API and the AI worker. It sleeps when nobody is using it.
+
+Fly has no spending cap: past $5 it charges for the whole month. So the server counts the hours it is awake and stops itself at 50 a month, which is about $0.90 of usage by our estimate. The database is backed up by Fly's daily copies of the disk.
+
+A real company would run these parts separately, with three copies of each event in Kafka. That would cost far more than a portfolio project needs.
 
 The public demo uses sample receipts with saved results. Live AI reading is limited per day, so a visitor cannot run up your bill.
 
@@ -312,5 +316,5 @@ Paying people back, accounting software, several companies in one system, curren
 ## 17. What you need to decide
 
 1. **AI budget.** None for now, because we use Google's free tier with sample receipts. A paid service needs a limit agreed first.
-2. **Hosting.** AWS, as planned, or Fly.io, which you already use. AWS adds a new skill to your resume.
+2. **Hosting.** Fly.io's Free plan, chosen on 25 December 2026 to keep the cost at zero. AWS can come later.
 3. **Test receipts.** Can you provide about 30 of your own, with names, phone and card numbers covered?

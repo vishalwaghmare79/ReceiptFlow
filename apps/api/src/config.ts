@@ -9,6 +9,8 @@ const schema = z.object({
   // Keeps test events apart from real ones on the same broker.
   TOPIC_PREFIX: z.string().default(""),
   STORAGE_DIR: z.string().min(1).default("storage"),
+  // The built web app. Empty during development, when Vite serves it.
+  WEB_DIR: z.string().default(""),
   // How many proxies sit in front of the API. Needed to read the visitor's real address.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
