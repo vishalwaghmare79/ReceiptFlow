@@ -1,0 +1,80 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  EMPLOYEE
+  MANAGER
+  ADMIN
+
+  @@map("role")
+}
+
+enum Category {
+  TRAVEL
+  MEALS
+  LODGING
+  OFFICE_SUPPLIES
+  SOFTWARE
+  OTHER
+
+  @@map("category")
+}
+
+model User {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  name               String
+  /// Always stored in lower case. The database checks this too.
+  email              String    @unique
+  passwordHash       String    @map("password_hash")
+  mustChangePassword Boolean   @default(true) @map("must_change_password")
+  role               Role      @default(EMPLOYEE)
+  active             Boolean   @default(true)
+  teamId             String?   @map("team_id") @db.Uuid
+  team               Team?     @relation("TeamMembers", fields: [teamId], references: [id], onDelete: Restrict)
+  managedTeams       Team[]    @relation("TeamManager")
+  sessions           Session[]
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([teamId])
+  @@map("users")
+}
+
+model Team {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @unique
+  managerId String?  @map("manager_id") @db.Uuid
+  manager   User?    @relation("TeamManager", fields: [managerId], references: [id], onDelete: Restrict)
+  members   User[]   @relation("TeamMembers")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([managerId])
+  @@map("teams")
+}
+
+model Session {
+  /// A hash, so a leaked database does not hand over working sessions.
+  idHash    String   @id @map("id_hash")
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model CategoryLimit {
+  category      Category @id
+  /// In the smallest currency unit, for example paise.
+  maxTotalMinor Int      @map("max_total_minor")
+
+  @@map("category_limits")
+}

@@ -1,0 +1,15 @@
+import "./env.js";
+
+const { config } = await import("./config.js");
+const { createApp } = await import("./app.js");
+const { db } = await import("./db.js");
+
+const server = createApp().listen(config.API_PORT, (error) => {
+  if (error) throw error;
+  console.log(`API ready on port ${config.API_PORT}`);
+});
+
+// Finishes requests already running before stopping.
+const stop = () => server.close(() => void db.$disconnect().then(() => process.exit(0)));
+process.on("SIGTERM", stop);
+process.on("SIGINT", stop);

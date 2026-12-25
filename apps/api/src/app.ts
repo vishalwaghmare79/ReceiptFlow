@@ -1,0 +1,54 @@
+import express, { Router } from "express";
+import helmet from "helmet";
+import { pinoHttp } from "pino-http";
+import { limitRoutes } from "./admin/limits.js";
+import { teamRoutes } from "./admin/teams.js";
+import { userRoutes } from "./admin/users.js";
+import { blockCrossSite, requireLogin, requireOwnPassword, requireRole } from "./auth/middleware.js";
+import { authRoutes } from "./auth/routes.js";
+import { config } from "./config.js";
+import { db } from "./db.js";
+import { errorHandler, unknownRoute } from "./errors.js";
+import { Role } from "./generated/prisma/client.js";
+
+export const createApp = () => {
+  const app = express();
+  app.set("trust proxy", config.TRUST_PROXY);
+  app.disable("x-powered-by");
+
+  app.use(
+    pinoHttp({
+      enabled: config.NODE_ENV !== "test",
+      // No headers or bodies, so cookies and passwords never reach the logs.
+      serializers: {
+        req: ({ id, method, url }) => ({ id, method, path: String(url).split("?")[0] }),
+        res: ({ statusCode }) => ({ statusCode }),
+      },
+    }),
+  );
+  app.use(helmet());
+
+  app.get("/health", async (_req, res) => {
+    await db.$queryRaw`SELECT 1`;
+    res.json({ status: "ok" });
+  });
+
+  const api = Router();
+  api.use((_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+  api.use(blockCrossSite, express.json({ limit: "100kb" }));
+  api.use("/auth", authRoutes());
+
+  const admin = Router();
+  admin.use(requireLogin, requireOwnPassword, requireRole(Role.ADMIN));
+  admin.use("/users", userRoutes);
+  admin.use("/teams", teamRoutes);
+  admin.use("/limits", limitRoutes);
+  api.use("/admin", admin);
+
+  app.use("/api", api);
+  app.use(unknownRoute, errorHandler);
+  return app;
+};

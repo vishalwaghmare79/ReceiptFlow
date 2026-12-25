@@ -1,0 +1,59 @@
+@import "tailwindcss";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+@theme {
+  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  /* Amounts and passwords, like the print on a receipt. */
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Soft tones instead of pure white and black, which is easier on the eyes. */
+  --color-desk: #eceef2;
+  --color-paper: #fdfdfb;
+  --color-tint: #e3e7ef;
+  --color-line: #d2d7e1;
+  --color-field: #7b8496;
+  --color-text: #1d2436;
+  --color-muted: #535c70;
+
+  --color-ink: #1f2d50;
+  --color-ink-strong: #131d38;
+  --color-approve: #1c6b45;
+  --color-approve-soft: #dcefe3;
+  --color-reject: #a3271f;
+  --color-reject-soft: #f8e2df;
+}
+
+@layer base {
+  body {
+    @apply bg-desk font-sans text-text antialiased;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background: rgb(19 29 56 / 0.45);
+  }
+}
+
+/* The torn edge at the bottom of a printed receipt. */
+@utility torn {
+  padding-bottom: 2.5rem;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 8px repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

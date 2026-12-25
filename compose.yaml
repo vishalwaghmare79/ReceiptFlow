@@ -1,0 +1,23 @@
+name: receiptflow
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: receiptflow
+      POSTGRES_DB: receiptflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run "npm run setup" first}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run "npm run setup" first}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/create-app-user.sh:/docker-entrypoint-initdb.d/create-app-user.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U receiptflow -d receiptflow"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:
