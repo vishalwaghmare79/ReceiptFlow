@@ -5,7 +5,7 @@ import { conflict, notFound } from "../errors.js";
 import { ExpenseStatus, type Prisma } from "../generated/prisma/client.js";
 import { wakeOutbox } from "../messaging/outbox.js";
 import { prepareInHelper } from "./receiptHelper.js";
-import { deleteFile, saveFile } from "./storage.js";
+import { files } from "./files.js";
 
 const DELETABLE: ExpenseStatus[] = [ExpenseStatus.PROCESSING, ExpenseStatus.NEEDS_REVIEW];
 const PROCESSING_LIMIT = "5 minutes";
@@ -15,7 +15,7 @@ export const createExpense = async (employeeId: string, file: Buffer) => {
   const fileKey = `receipts/${randomUUID()}.${receipt.extension}`;
 
   try {
-    await saveFile(fileKey, receipt.data);
+    await files.save(fileKey, receipt.data);
     // The expense and its event are saved together, so there is never one without the other.
     const expense = await db.$transaction(async (tx) => {
       const { hash: fileHash, mimeType, pageCount } = receipt;
@@ -41,7 +41,7 @@ export const createExpense = async (employeeId: string, file: Buffer) => {
     wakeOutbox();
     return expense;
   } catch (error) {
-    await deleteFile(fileKey);
+    await files.remove(fileKey);
     throw error;
   }
 };
@@ -70,7 +70,7 @@ export const deleteExpense = async (id: string, employeeId: string) => {
     await tx.auditEntry.create({ data: { expenseId: id, actorId: employeeId, action: "DELETED" } });
     return expense.receipt?.fileKey;
   });
-  if (fileKey) await deleteFile(fileKey);
+  if (fileKey) await files.remove(fileKey);
 };
 
 // If nothing has read the receipt by now, the employee can type the details instead of waiting.

@@ -1,6 +1,7 @@
 import express, { Router } from "express";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
+import { failedJobRoutes } from "./admin/failedJobs.js";
 import { limitRoutes } from "./admin/limits.js";
 import { teamRoutes } from "./admin/teams.js";
 import { userRoutes } from "./admin/users.js";
@@ -48,6 +49,7 @@ export const createApp = () => {
   admin.use("/users", userRoutes);
   admin.use("/teams", teamRoutes);
   admin.use("/limits", limitRoutes);
+  admin.use("/failed-jobs", failedJobRoutes);
   api.use("/admin", admin);
 
   api.use("/expenses", requireLogin, requireOwnPassword, expenseRoutes());

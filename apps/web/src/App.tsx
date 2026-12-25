@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from "react-router";
+import { FailedJobs } from "./admin/FailedJobs";
 import { Limits } from "./admin/Limits";
 import { People } from "./admin/People";
 import { Teams } from "./admin/Teams";
@@ -35,6 +36,7 @@ const SignedIn = ({ user }: { user: CurrentUser }) => {
             <Route path="/admin/people" element={<People currentUser={user} />} />
             <Route path="/admin/teams" element={<Teams />} />
             <Route path="/admin/limits" element={<Limits />} />
+            <Route path="/admin/failed-jobs" element={<FailedJobs />} />
           </>
         )}
         <Route path="*" element={<NotFound />} />

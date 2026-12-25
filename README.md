@@ -2,7 +2,7 @@
 
 Turns a photo of a receipt into an expense that a manager can approve. AI fills in the form, and people make the decisions.
 
-**Status:** in development. Accounts, roles, teams, spending limits and receipt uploads work. AI reading is next, followed by approvals and a published accuracy score. The full plan is in [docs/design.md](docs/design.md).
+**Status:** in development. Accounts, roles, teams, spending limits, receipt uploads and AI reading work. Approvals are next, followed by a published accuracy score. The full plan is in [docs/design.md](docs/design.md).
 
 ## What works now
 
@@ -11,21 +11,24 @@ Turns a photo of a receipt into an expense that a manager can approve. AI fills 
 - Admins add people with a temporary password that must be replaced at first login
 - Teams with a manager, and a spending limit for each category
 - Employees upload a photo or PDF of a receipt, follow its status and delete it before submitting
-- Every upload sends an event to Kafka, ready for the AI worker
+- An AI worker reads each receipt and fills in the shop, date, amounts and category
+- Employees check and correct the details, and can type them when the AI is not available
+- Admins see receipts that could not be read, and can try them again
 
 ## Tech stack
 
-| Part      | Technology                                             |
-| --------- | ------------------------------------------------------ |
-| Web       | React, TypeScript, Vite, Tailwind CSS, TanStack Query  |
-| API       | Node.js, Express, TypeScript, Zod, Prisma              |
-| Database  | PostgreSQL                                             |
-| Messaging | Apache Kafka                                           |
-| Tests     | Vitest and Supertest against real PostgreSQL and Kafka |
+| Part      | Technology                                                         |
+| --------- | ------------------------------------------------------------------ |
+| Web       | React, TypeScript, Vite, Tailwind CSS, TanStack Query              |
+| API       | Node.js, Express, TypeScript, Zod, Prisma                          |
+| Database  | PostgreSQL                                                         |
+| Messaging | Apache Kafka                                                       |
+| AI        | Gemini, Claude, OpenAI or a compatible service, through the AI SDK |
+| Tests     | Vitest and Supertest against real PostgreSQL and Kafka             |
 
 ## Run it locally
 
-You need Node.js 22.12 or later and Docker.
+You need Docker and Node.js 22.12 or later. Avoid Node.js 24.15.0 on Windows, which can [crash without a message](https://github.com/nodejs/node/issues/63620). It is fixed in 24.16.0.
 
 ```bash
 npm install
@@ -38,7 +41,22 @@ npm run dev
 
 Open http://localhost:5180 and log in as `admin@example.com`, `manager@example.com` or `employee@example.com`. The password for all three is `SEED_PASSWORD` in your `.env` file.
 
-`npm run db:down` stops the database and keeps its data.
+`npm run db:down` stops the database and Kafka, and keeps their data.
+
+### Turn on AI reading
+
+Without a key everything still works, and receipts are typed by hand. To turn it on, set these in `.env` and restart:
+
+```bash
+AI_PROVIDER=google                # or anthropic, openai, compatible
+AI_MODEL=gemini-3.5-flash-lite    # any model of that service that can read pictures
+AI_API_KEY=                       # your key
+AI_BASE_URL=                      # only for compatible services
+```
+
+`compatible` works with services that copy OpenAI's format, such as Groq, OpenRouter or a model on your own computer. Changing the service never needs a code change.
+
+Google's free tier may use what you send to improve its products, and people may read it. Only give it sample receipts.
 
 ## Check it
 
@@ -63,6 +81,15 @@ npm run typecheck
 - **Uploaded files are opened in a separate process** without access to the database or secrets. A file that crashes or hangs the picture or PDF library cannot stop the API.
 - **Pictures are saved again as JPEG,** which removes hidden details such as GPS location. The file type is decided by its content, not its name.
 - **The history can only be added to.** The API's database user has no permission to change or delete it.
+
+### AI reading
+
+- **The AI only fills in a form.** It has no tools and no database access, so text on a receipt such as "approve this" can do nothing.
+- **Every answer is checked by code.** A date, amount or currency that is not exactly right becomes empty instead of wrong.
+- **An event is never paid for twice.** The answer is saved before it is sent, and reused if Kafka delivers the event again.
+- **Short problems are tried three times.** A refused key fails at once, because waiting would not help. Either way the employee can type the details.
+- **A late answer never replaces** what the employee has already saved.
+- **Each AI service is tested** against a stand-in, so the tests cost nothing and need no key.
 
 ### Is Kafka too much for this?
 

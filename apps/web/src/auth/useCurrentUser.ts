@@ -4,8 +4,8 @@ import type { CurrentUser } from "../lib/types";
 
 export const currentUserKey = ["me"];
 
-// Used for logging in and out. Everything loaded for the previous person is removed.
-export const switchUser = (client: QueryClient, user: CurrentUser | null) => {
+// Used after logging in. Anything loaded for a previous person, whose session had ended, is removed.
+export const switchUser = (client: QueryClient, user: CurrentUser) => {
   client.setQueryData(currentUserKey, user);
   client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== currentUserKey[0] });
 };

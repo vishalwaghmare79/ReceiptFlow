@@ -23,6 +23,9 @@ const ADMIN_ROUTES = [
   ["patch", `/teams/${SOME_ID}`],
   ["get", "/limits"],
   ["put", "/limits/MEALS"],
+  ["get", "/failed-jobs"],
+  ["post", `/failed-jobs/${SOME_ID}/retry`],
+  ["delete", `/failed-jobs/${SOME_ID}`],
 ] as const;
 
 test("every admin route refuses visitors, employees and managers", async () => {

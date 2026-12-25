@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "prisma generate && tsc -p ../../packages/events",
+    "generate": "prisma generate && tsc -p ../../packages/events && tsc -p ../../packages/platform",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx src/seed.ts",
     "predev": "npm run generate",
@@ -44,6 +44,7 @@
     "pino-http": "^11.0.0",
     "sharp": "^0.35.6",
     "zod": "^4.6.7",
-    "@receiptflow/events": "*"
+    "@receiptflow/events": "*",
+    "@receiptflow/platform": "*"
   }
 }

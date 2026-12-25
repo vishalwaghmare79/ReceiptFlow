@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { api } from "../lib/api";
 import { formatDateTime } from "../lib/dates";
+import { formatMinor } from "../lib/money";
 import type { Expense } from "../lib/types";
 import { usePageTitle } from "../lib/usePageTitle";
 import { Button } from "../ui/Button";
@@ -56,8 +57,18 @@ export const Expenses = () => {
                   to={`/expenses/${expense.id}`}
                   className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 hover:bg-tint sm:px-5"
                 >
-                  <span className="font-medium">Receipt from {formatDateTime(expense.createdAt)}</span>
-                  <StatusBadge status={expense.status} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{expense.merchant ?? "New receipt"}</span>
+                    <span className="block text-sm text-muted">
+                      Added {formatDateTime(expense.createdAt)}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-4">
+                    {expense.totalMinor !== null && (
+                      <span className="font-mono">{formatMinor(expense.totalMinor, expense.currency)}</span>
+                    )}
+                    <StatusBadge status={expense.status} />
+                  </span>
                 </Link>
               </li>
             ))}

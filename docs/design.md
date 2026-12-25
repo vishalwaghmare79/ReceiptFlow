@@ -1,6 +1,6 @@
 # ReceiptFlow design
 
-Status: steps 1 and 2 of the build order were finished on 25 December 2026. Kafka was confirmed as the message system the same day.
+Status: steps 1 to 3 of the build order were finished on 25 December 2026. Kafka was confirmed as the message system the same day.
 
 ReceiptFlow turns a photo of a receipt into an expense that a manager can approve. An employee uploads the receipt, AI fills in the details, the employee corrects them, and a manager decides. Every step is recorded.
 
@@ -44,7 +44,7 @@ flowchart LR
     API -- receipt.uploaded --> K{{Kafka}}
     K --> AI[AI worker]
     AI --> Files
-    AI --> Claude[Claude API]
+    AI --> Service[Any AI service]
     AI -- receipt.extracted --> K
     K --> API
     K -- expense.decided --> N[Notification worker]
@@ -55,9 +55,10 @@ flowchart LR
 |---|---|---|
 | `apps/web` | Screens | React, TypeScript, Vite, Tailwind CSS |
 | `apps/api` | Login, permissions, uploads, rules, approvals. The only service that uses the database | Node.js, Express, TypeScript, Prisma |
-| `apps/ai-worker` | Reads one receipt and returns checked data. Has no database access | Node.js, TypeScript, Anthropic SDK |
+| `apps/ai-worker` | Reads one receipt and returns checked data. Has no database access | Node.js, TypeScript, AI SDK |
 | `apps/notifier` | Sends decision emails (version 2) | Node.js, TypeScript |
 | `packages/events` | Event definitions shared by every service | Zod |
+| `packages/platform` | Kafka and file storage code shared by every service | TypeScript |
 
 Everything lives in one repository. Each service has its own Docker image and can be deployed or restarted alone.
 
@@ -120,12 +121,13 @@ Any field the AI cannot read is `null`. It is told never to guess.
 | Kafka is down | Uploads still work. Events wait in the outbox and are sent when it returns |
 | Kafka delivers an event twice | **Inbox:** the API stores each handled `eventId` with a unique constraint and ignores repeats |
 | A repeat would pay for the AI twice | The worker saves its result beside the receipt file and reuses it |
-| The AI service is slow or busy | The SDK retries briefly, then the worker waits and tries again, three attempts in all |
+| The AI service is slow or busy | The worker waits and tries again, three attempts in all |
+| The key is wrong, missing or out of credit | Trying again would not help, so it fails at once and the employee types the details |
 | Every attempt fails | The event goes to the dead-letter topic, and the API is told so the employee can type the details |
 | The AI replies in the wrong shape | The reply is checked before use, and counts as a failed attempt |
 | Two managers decide at once | The update succeeds only if the expense is still `SUBMITTED`. The second manager sees what happened |
 | An expense waits in `PROCESSING` too long | After five minutes, a check moves it to `NEEDS_REVIEW` |
-| The AI result arrives after that | It is saved in `extractions` for the record, but never overwrites what the employee typed |
+| The AI result arrives after that | It fills the form only if the employee has not saved anything yet. It is always kept in `extractions` |
 
 This setup gives at-least-once delivery. We do not claim "exactly once"; repeats are made harmless instead.
 
@@ -133,8 +135,21 @@ This setup gives at-least-once delivery. We do not claim "exactly once"; repeats
 
 1. The API accepts JPEG, PNG, WebP or PDF, up to 10 MB and 5 pages, and checks the real file type rather than the name.
 2. The file is opened in a separate helper process with no access to the database or secrets, so a harmful file cannot stop the API. Images are rotated, resized and saved again, which also removes hidden data such as GPS location.
-3. The worker sends the file to Claude with a fixed output schema.
+3. The worker sends the file to the chosen AI service with a fixed output schema.
 4. Code, not AI, then checks the result.
+
+### Choosing the AI service
+
+The AI service is a setting, not part of the design. Changing it means editing these values, with no code changes:
+
+| Setting | Example |
+|---|---|
+| `AI_PROVIDER` | `google`, `anthropic`, `openai` or `compatible` |
+| `AI_MODEL` | `gemini-3.5-flash-lite` |
+| `AI_API_KEY` | The key for that service |
+| `AI_BASE_URL` | Only for `compatible`: any service that copies OpenAI's format, such as Groq, OpenRouter or a model on your own computer |
+
+The chosen model must be able to read pictures. Some services do not accept PDFs, and those receipts are then typed by hand. Every result records which model produced it.
 
 ### Checks written in code
 
@@ -164,9 +179,9 @@ Money is stored as whole numbers in the smallest unit (paise), never as decimals
 | `users` | id, name, email (unique), password_hash, must_change_password, role, active, team_id |
 | `teams` | id, name, manager_id |
 | `sessions` | id_hash, user_id, expires_at |
-| `expenses` | id, employee_id, team_id, status, merchant, purchased_on, currency, total_minor, tax_minor, category, warnings, decided_by, decided_at, reject_reason |
+| `expenses` | id, employee_id, team_id, status, merchant, purchased_on, currency, total_minor, tax_minor, category, edited_at, warnings, decided_by, decided_at, reject_reason |
 | `receipts` | id, expense_id, file_key, file_hash, mime_type, page_count |
-| `extractions` | id, expense_id, status, model, fields, input_tokens, output_tokens, duration_ms |
+| `extractions` | id, expense_id, status, event_id (unique), model, fields, input_tokens, output_tokens, duration_ms, error |
 | `audit_log` | id, expense_id, actor_id, action, before, after, created_at |
 | `category_limits` | category, max_total_minor |
 | `outbox` | id, event_id (unique), topic, key, payload, created_at, sent_at |
@@ -232,19 +247,19 @@ No target is promised here. We report what we measure.
 
 ### AI
 
-Prices from [Anthropic's price list](https://platform.claude.com/docs/en/about-claude/pricing), checked 24 December 2026. The estimate assumes 5,800 input tokens (the largest image size plus instructions) and 1,500 output tokens, so real one-page costs should usually be lower. Each extra PDF page adds to the cost.
+We start on **Google's free tier** with Gemini 3.5 Flash-Lite, which costs nothing. Its [terms](https://aistudio.google.com/docs/terms) say that Google uses what is sent to improve its products and that people may read it, so it may only receive sample receipts. Google does not publish the daily limits for this model; AI Studio shows them for your account.
+
+For real company receipts, a paid service is needed. Some paid prices, checked on 25 December 2026, assuming 5,800 input and 1,500 output tokens for a one-page receipt:
 
 | Model | Input / output per million tokens | Per receipt | One run of 100 |
 |---|---|---|---|
-| Claude Opus 5.6 | $4 / $20 | about $0.05 | about $5.30 |
-| Claude Sonnet 5.6 | $2 / $10 | about $0.03 | about $2.70 |
+| Gemini 3.5 Flash-Lite | $0.30 / $2.50 | about $0.005 | about $0.55 |
 | Claude Haiku 5.5 | $0.10 / $0.50 | about $0.001 | about $0.13 |
+| Claude Sonnet 5.6 | $2 / $10 | about $0.03 | about $2.70 |
+| Claude Opus 5.6 | $4 / $20 | about $0.05 | about $5.30 |
 
-- We start with Opus 5.6, run the same test on all three, and choose from the results. The model is one setting.
-- Running tests as a batch halves these prices.
-- The API has no free tier. The smallest credit purchase is $5.
-- Opus 5.6 requires 30-day data retention, which is another reason to use only sample receipts.
-- Automated tests use saved replies and cost nothing.
+- The accuracy test in section 11 can compare any of them, because the model is a setting.
+- Automated tests use a stand-in for the AI service and cost nothing.
 
 ### Hosting
 
@@ -286,6 +301,7 @@ Paying people back, accounting software, several companies in one system, curren
 | Decision | Reason |
 |---|---|
 | Kafka instead of RabbitMQ | It is a skill you want to show, and we use what it is good at: replay and several independent readers. The cost is more memory and setup |
+| AI SDK instead of one company's library | One piece of code works with Gemini, Claude, OpenAI and compatible services, so a key can be swapped at any time |
 | Confluent's Kafka client | KafkaJS has had no release since February 2023. Confluent's was updated this month and has a similar API |
 | Only the API uses the database | One owner for the rules, and the AI worker cannot change an expense |
 | Express | You know it already, so your learning time goes to Kafka and PostgreSQL |
@@ -295,6 +311,6 @@ Paying people back, accounting software, several companies in one system, curren
 
 ## 17. What you need to decide
 
-1. **AI budget.** Suggested limit: $10 in total for version 1, bought only when step 3 starts.
+1. **AI budget.** None for now, because we use Google's free tier with sample receipts. A paid service needs a limit agreed first.
 2. **Hosting.** AWS, as planned, or Fly.io, which you already use. AWS adds a new skill to your resume.
 3. **Test receipts.** Can you provide about 30 of your own, with names, phone and card numbers covered?

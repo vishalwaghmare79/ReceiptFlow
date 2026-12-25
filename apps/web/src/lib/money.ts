@@ -1,6 +1,16 @@
-const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+const DEFAULT_CURRENCY = "INR";
 
-export const formatMinor = (minor: number) => rupees.format(minor / 100);
+export const toAmountText = (minor: number | null) =>
+  minor === null ? "" : `${Math.floor(minor / 100)}.${String(minor % 100).padStart(2, "0")}`;
+
+// Amounts are kept in hundredths for every currency.
+export const formatMinor = (minor: number, currency: string | null) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: currency ?? DEFAULT_CURRENCY,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(minor / 100);
 
 // Works on the text itself, because multiplying decimals by 100 can lose a paisa.
 export const parseToMinor = (text: string): number | null => {

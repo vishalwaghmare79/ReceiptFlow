@@ -1,0 +1,28 @@
+{
+  "name": "@receiptflow/ai-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "tsc -p ../../packages/events && tsc -p ../../packages/platform",
+    "predev": "npm run generate",
+    "dev": "node --watch --import tsx src/server.ts",
+    "prebuild": "npm run generate",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "pretypecheck": "npm run generate",
+    "typecheck": "tsc --noEmit",
+    "pretest": "npm run generate",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.128",
+    "@ai-sdk/google": "^4.0.149",
+    "@ai-sdk/openai": "^4.0.144",
+    "@ai-sdk/openai-compatible": "^3.0.112",
+    "@receiptflow/events": "*",
+    "@receiptflow/platform": "*",
+    "ai": "^7.1.20",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
+  }
+}

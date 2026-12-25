@@ -1,6 +1,5 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
-import { switchUser } from "../auth/useCurrentUser";
+import { useMutation } from "@tanstack/react-query";
+import { Link, NavLink, Outlet } from "react-router";
 import { api } from "../lib/api";
 import { ROLE_NAMES, type CurrentUser } from "../lib/types";
 import { Button } from "../ui/Button";
@@ -10,6 +9,7 @@ const ADMIN_LINKS = [
   { to: "/admin/people", text: "People" },
   { to: "/admin/teams", text: "Teams" },
   { to: "/admin/limits", text: "Limits" },
+  { to: "/admin/failed-jobs", text: "Failed jobs" },
 ];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -18,15 +18,10 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
   }`;
 
 export const AppLayout = ({ user }: { user: CurrentUser }) => {
-  const client = useQueryClient();
-  const navigate = useNavigate();
   const logout = useMutation({
     mutationFn: () => api("POST", "/auth/logout"),
-    onSuccess: () => {
-      // The next person starts on the first page, not on the page this one had open.
-      void navigate("/");
-      switchUser(client, null);
-    },
+    // A full reload also removes everything this person had open from the browser's memory.
+    onSuccess: () => window.location.assign("/login"),
   });
 
   return (

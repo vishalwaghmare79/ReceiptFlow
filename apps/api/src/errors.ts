@@ -51,4 +51,7 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
   res.status(status).json({ error: { code, message, fields } });
 };
 
+export const PAGE_SIZE = 20;
+export const pageQuery = z.object({ page: z.coerce.number().int().min(1).max(10_000).default(1) });
+
 export const idParam = z.object({ id: z.uuid() });

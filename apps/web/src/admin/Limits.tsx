@@ -1,18 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../lib/api";
-import { formatMinor, parseToMinor } from "../lib/money";
-import type { CategoryLimit } from "../lib/types";
+import { formatMinor, parseToMinor, toAmountText } from "../lib/money";
+import { CATEGORY_NAMES, type CategoryLimit } from "../lib/types";
 import { usePageTitle } from "../lib/usePageTitle";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Field } from "../ui/Field";
 import { FormError, LoadError, Loading, PageHeader } from "../ui/States";
 
-const nameOf = (category: string) => {
-  const words = category.replaceAll("_", " ").toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-};
+const nameOf = (category: string) => CATEGORY_NAMES[category] ?? category;
 
 const LimitForm = ({ limit, onClose }: { limit: CategoryLimit; onClose: () => void }) => {
   const client = useQueryClient();
@@ -46,7 +43,7 @@ const LimitForm = ({ limit, onClose }: { limit: CategoryLimit; onClose: () => vo
           name="amount"
           inputMode="decimal"
           className="font-mono"
-          defaultValue={limit.maxTotalMinor === null ? "" : limit.maxTotalMinor / 100}
+          defaultValue={toAmountText(limit.maxTotalMinor)}
           hint="Leave empty for no limit. Going over it warns the manager but does not block the expense."
           error={invalid ?? serverError}
         />
@@ -81,7 +78,7 @@ export const Limits = () => {
           <li key={limit.category} className="flex items-center gap-4 px-4 py-2 sm:px-5">
             <p className="flex-1 font-medium">{nameOf(limit.category)}</p>
             <p className={limit.maxTotalMinor === null ? "text-muted" : "font-mono"}>
-              {limit.maxTotalMinor === null ? "No limit" : formatMinor(limit.maxTotalMinor)}
+              {limit.maxTotalMinor === null ? "No limit" : formatMinor(limit.maxTotalMinor, "INR")}
             </p>
             <Button variant="quiet" className="px-3" onClick={() => setEditing(limit)}>
               Edit<span className="sr-only"> {nameOf(limit.category)} limit</span>

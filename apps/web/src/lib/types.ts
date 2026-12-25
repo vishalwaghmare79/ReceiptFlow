@@ -36,7 +36,17 @@ export interface CategoryLimit {
 
 export type ExpenseStatus = "PROCESSING" | "NEEDS_REVIEW" | "SUBMITTED" | "APPROVED" | "REJECTED";
 
-export interface Expense {
+/** What the receipt says. Null means it is not known yet. */
+export interface Details {
+  merchant: string | null;
+  purchasedOn: string | null;
+  currency: string | null;
+  totalMinor: number | null;
+  taxMinor: number | null;
+  category: string | null;
+}
+
+export interface Expense extends Details {
   id: string;
   status: ExpenseStatus;
   createdAt: string;
@@ -52,6 +62,16 @@ export interface HistoryEntry {
 
 export interface ExpenseDetails extends Expense {
   history: HistoryEntry[];
+  lastReading: "OK" | "FAILED" | null;
 }
+
+export const CATEGORY_NAMES: Record<string, string> = {
+  TRAVEL: "Travel",
+  MEALS: "Meals",
+  LODGING: "Lodging",
+  OFFICE_SUPPLIES: "Office supplies",
+  SOFTWARE: "Software",
+  OTHER: "Other",
+};
 
 export const ROLE_NAMES: Record<Role, string> = { EMPLOYEE: "Employee", MANAGER: "Manager", ADMIN: "Admin" };

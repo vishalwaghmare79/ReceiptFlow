@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { afterAll, beforeEach, expect, test, vi } from "vitest";
 import { db } from "../src/db.js";
 import { createExpense, releaseStuckExpenses } from "../src/expenses/service.js";
-import * as storage from "../src/expenses/storage.js";
+import { files } from "../src/expenses/files.js";
 import { addUser, app, emptyDatabase, loginAs } from "./helpers.js";
 
 type Agent = Awaited<ReturnType<typeof loginAs>>;
@@ -115,8 +115,8 @@ test("if saving fails, neither the file nor half an expense is left", async () =
   await expect(createExpense(randomUUID(), file)).rejects.toThrow();
   expect(storedFiles()).toBe(before);
 
-  const save = storage.saveFile;
-  vi.spyOn(storage, "saveFile").mockImplementation(async (key, data) => {
+  const save = files.save;
+  vi.spyOn(files, "save").mockImplementation(async (key, data) => {
     await save(key, data);
     throw new Error("disk full");
   });
@@ -216,7 +216,5 @@ test("the history cannot be changed or removed by the API's database user", asyn
 });
 
 test("stored file names cannot point outside the storage folder", async () => {
-  await expect(async () => storage.readStoredFile("../../.env")).rejects.toThrow(
-    /outside the storage folder/,
-  );
+  await expect(async () => files.read("../../.env")).rejects.toThrow(/outside the storage folder/);
 });

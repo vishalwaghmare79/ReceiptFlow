@@ -4,7 +4,7 @@ import { currentUser } from "../auth/middleware.js";
 import { hashPassword, temporaryPassword } from "../auth/password.js";
 import { email } from "../auth/routes.js";
 import { db } from "../db.js";
-import { conflict, idParam, notFound } from "../errors.js";
+import { conflict, idParam, notFound, PAGE_SIZE, pageQuery } from "../errors.js";
 import { Prisma, Role } from "../generated/prisma/client.js";
 import { lockPeople } from "./lock.js";
 
@@ -15,9 +15,6 @@ const details = {
 };
 const createBody = z.object({ ...details, email, teamId: details.teamId.default(null) });
 const updateBody = z.object({ ...details, active: z.boolean() }).partial();
-const listQuery = z.object({ page: z.coerce.number().int().min(1).max(10_000).default(1) });
-
-const PAGE_SIZE = 20;
 
 const select = {
   id: true,
@@ -32,7 +29,7 @@ const select = {
 export const userRoutes = Router();
 
 userRoutes.get("/", async (req, res) => {
-  const { page } = listQuery.parse(req.query);
+  const { page } = pageQuery.parse(req.query);
   const [users, total] = await Promise.all([
     db.user.findMany({
       select,

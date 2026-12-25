@@ -98,8 +98,18 @@ model Expense {
   employee   User          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
   status     ExpenseStatus @default(PROCESSING)
   createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  merchant    String?
+  purchasedOn DateTime?    @map("purchased_on") @db.Date
+  currency    String?      @db.Char(3)
+  /// Amounts are in hundredths, for example paise.
+  totalMinor  BigInt?      @map("total_minor")
+  taxMinor    BigInt?      @map("tax_minor")
+  category    Category?
+  /// When the employee first saved the details. After that, the AI never changes them.
+  editedAt    DateTime?    @map("edited_at") @db.Timestamptz(3)
   receipt    Receipt?
   history    AuditEntry[]
+  extractions Extraction[]
 
   @@index([employeeId, createdAt(sort: Desc)])
   @@index([status, createdAt])
@@ -149,4 +159,52 @@ model OutboxEvent {
 
   @@index([sentAt, id])
   @@map("outbox")
+}
+
+enum ExtractionStatus {
+  OK
+  FAILED
+
+  @@map("extraction_status")
+}
+
+/// What the AI answered, kept as it was. The expense holds what the employee confirmed.
+model Extraction {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  expenseId    String           @map("expense_id") @db.Uuid
+  expense      Expense          @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  eventId      String           @unique @map("event_id") @db.Uuid
+  status       ExtractionStatus
+  model        String?
+  fields       Json?
+  inputTokens  Int?             @map("input_tokens")
+  outputTokens Int?             @map("output_tokens")
+  durationMs   Int?             @map("duration_ms")
+  error        String?
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([expenseId, createdAt])
+  @@map("extractions")
+}
+
+/// Events already handled. Kafka can deliver one twice, and the second is ignored.
+model InboxEvent {
+  eventId   String   @id @map("event_id") @db.Uuid
+  handledAt DateTime @default(now()) @map("handled_at") @db.Timestamptz(3)
+
+  @@index([handledAt])
+  @@map("inbox")
+}
+
+/// Events that failed every attempt, for an admin to try again or remove.
+model FailedJob {
+  id         String    @id @db.Uuid
+  topic      String
+  event      Json
+  error      String
+  failedAt   DateTime  @map("failed_at") @db.Timestamptz(3)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(3)
+
+  @@index([resolvedAt, failedAt])
+  @@map("failed_jobs")
 }

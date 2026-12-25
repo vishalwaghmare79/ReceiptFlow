@@ -4,16 +4,15 @@ import multer, { MulterError } from "multer";
 import { z } from "zod";
 import { currentUser } from "../auth/middleware.js";
 import { db } from "../db.js";
-import { HttpError, idParam, notFound } from "../errors.js";
+import { HttpError, idParam, notFound, PAGE_SIZE, pageQuery } from "../errors.js";
 import { ExpenseStatus, type Prisma } from "../generated/prisma/client.js";
+import { detailColumns, detailsBody, saveDetails, toDetails } from "./details.js";
 import { createExpense, deleteExpense, ownExpense } from "./service.js";
-import { readStoredFile } from "./storage.js";
+import { files } from "./files.js";
 
-const PAGE_SIZE = 20;
 const MAX_FILE_MB = 10;
 
-const listQuery = z.object({
-  page: z.coerce.number().int().min(1).max(10_000).default(1),
+const listQuery = pageQuery.extend({
   status: z.enum(ExpenseStatus).exclude(["DELETED"]).optional(),
 });
 
@@ -22,7 +21,11 @@ const select = {
   status: true,
   createdAt: true,
   receipt: { select: { mimeType: true, pageCount: true } },
+  ...detailColumns,
 } satisfies Prisma.ExpenseSelect;
+
+type ExpenseRow = Prisma.ExpenseGetPayload<{ select: typeof select }>;
+const toExpense = <Row extends ExpenseRow>(row: Row) => ({ ...row, ...toDetails(row) });
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -60,7 +63,8 @@ export const expenseRoutes = () => {
       throw new HttpError(400, "INVALID_RECEIPT", message, { receipt: message });
     }
     const { id } = await createExpense(currentUser(req).id, req.file.buffer);
-    res.status(201).json({ expense: await db.expense.findUniqueOrThrow({ where: { id }, select }) });
+    const expense = await db.expense.findUniqueOrThrow({ where: { id }, select });
+    res.status(201).json({ expense: toExpense(expense) });
   });
 
   router.get("/", async (req, res) => {
@@ -76,7 +80,12 @@ export const expenseRoutes = () => {
       }),
       db.expense.count({ where }),
     ]);
-    res.json({ expenses, page, total, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) });
+    res.json({
+      expenses: expenses.map(toExpense),
+      page,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    });
   });
 
   router.get("/:id", async (req, res) => {
@@ -89,10 +98,12 @@ export const expenseRoutes = () => {
           select: { id: true, action: true, createdAt: true, actor: { select: { name: true } } },
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         },
+        extractions: { select: { status: true }, orderBy: { createdAt: "desc" }, take: 1 },
       },
     });
     if (!expense) throw notFound("This expense");
-    res.json({ expense });
+    const { extractions, ...rest } = expense;
+    res.json({ expense: { ...toExpense(rest), lastReading: extractions[0]?.status ?? null } });
   });
 
   router.get("/:id/receipt", async (req, res) => {
@@ -103,8 +114,15 @@ export const expenseRoutes = () => {
     });
     if (!expense?.receipt) throw notFound("This receipt");
     const { fileKey, mimeType } = expense.receipt;
-    const data = await readStoredFile(fileKey);
+    const data = await files.read(fileKey);
+    if (!data) throw notFound("This receipt");
     res.type(mimeType).set("Content-Disposition", "inline").send(data);
+  });
+
+  router.patch("/:id", async (req, res) => {
+    const { id } = idParam.parse(req.params);
+    await saveDetails(id, currentUser(req).id, detailsBody.parse(req.body));
+    res.status(204).end();
   });
 
   router.delete("/:id", async (req, res) => {

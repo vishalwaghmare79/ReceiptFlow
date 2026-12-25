@@ -9,6 +9,7 @@ import { usePageTitle } from "../lib/usePageTitle";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { FormError, LoadError, Loading, PageHeader } from "../ui/States";
+import { DetailsForm } from "./DetailsForm";
 import { StatusBadge } from "./StatusBadge";
 
 const REFRESH_MS = 2_000;
@@ -17,6 +18,10 @@ const DELETABLE: ExpenseStatus[] = ["PROCESSING", "NEEDS_REVIEW"];
 const ACTIONS: Record<string, string> = {
   UPLOADED: "Receipt uploaded",
   READING_TIMED_OUT: "The receipt was not read in time",
+  READ: "Details read from the receipt",
+  READING_FAILED: "The receipt could not be read",
+  READING_RETRIED: "Reading tried again",
+  EDITED: "Details changed",
 };
 
 const DeleteDialog = ({ id, onClose }: { id: string; onClose: () => void }) => {
@@ -104,10 +109,10 @@ export const ExpensePage = () => {
       {expense && (
         <>
           <PageHeader
-            title={`Receipt from ${formatDateTime(expense.createdAt)}`}
+            title={expense.merchant ?? "New receipt"}
             action={<StatusBadge status={expense.status} />}
           />
-          <div className="grid gap-6 md:grid-cols-[1fr_20rem]">
+          <div className="grid gap-6 md:grid-cols-[1fr_22rem]">
             <ReceiptFile expense={expense} />
             <div className="space-y-6">
               {expense.status === "PROCESSING" && (
@@ -115,6 +120,7 @@ export const ExpensePage = () => {
                   Your receipt is being read. You can leave this page and come back later.
                 </p>
               )}
+              {expense.status === "NEEDS_REVIEW" && <DetailsForm expense={expense} />}
               <section aria-labelledby="history" className="rounded-lg border border-line bg-paper p-4">
                 <h2 id="history" className="mb-3 font-semibold">
                   History

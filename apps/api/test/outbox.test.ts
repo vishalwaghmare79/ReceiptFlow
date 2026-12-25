@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, expect, test } from "vitest";
 import { db } from "../src/db.js";
-import { connectProducer, createTopics, kafka, topicName, type Message } from "../src/messaging/kafka.js";
+import type { Message } from "@receiptflow/platform";
+import { messaging } from "../src/messaging/kafka.js";
 import { removeOldEvents, sendWaitingEvents } from "../src/messaging/outbox.js";
 import { emptyDatabase } from "./helpers.js";
 
@@ -72,31 +73,28 @@ test("only events sent more than a week ago are tidied away", async () => {
   expect(left.map((event) => event.key)).toEqual(["waiting", "recent"]);
 });
 
-test("a real event reaches Kafka and can be read back", { timeout: 40_000 }, async () => {
-  await createTopics();
-  await createTopics();
+test("a real event reaches Kafka, and a failed handler gets it again", { timeout: 60_000 }, async () => {
+  await messaging.createTopics([TOPIC]);
+  await messaging.createTopics([TOPIC]);
   const key = randomUUID();
   await addEvents(key);
-  const producer = await connectProducer();
+  const producer = await messaging.connectProducer();
   await sendWaitingEvents(producer.send);
   await producer.disconnect();
 
-  const consumer = kafka.consumer({ kafkaJS: { groupId: `test-${key}`, fromBeginning: true } });
-  await consumer.connect();
-  await consumer.subscribe({ topics: [topicName(TOPIC)] });
-  try {
-    const value = await new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("The event did not arrive")), 30_000);
-      void consumer.run({
-        eachMessage: async ({ message }) => {
-          if (message.key?.toString() !== key) return;
-          clearTimeout(timer);
-          resolve(message.value?.toString() ?? "");
-        },
-      });
-    });
-    expect(JSON.parse(value)).toEqual({ key });
-  } finally {
-    await consumer.disconnect();
-  }
+  let attempts = 0;
+  let stop: (() => Promise<void>) | undefined;
+  const message = await new Promise<Message>((resolve, reject) => {
+    messaging
+      .startConsumer(`test-${key}`, [TOPIC], async (received) => {
+        if (received.key !== key) return;
+        attempts += 1;
+        if (attempts === 1) throw new Error("The database is down");
+        resolve(received);
+      })
+      .then((stopConsumer) => (stop = stopConsumer), reject);
+  });
+  await stop?.();
+  expect(message).toEqual({ topic: TOPIC, key, value: JSON.stringify({ key }) });
+  expect(attempts).toBe(2);
 });

@@ -1,5 +1,5 @@
+import type { Message } from "@receiptflow/platform";
 import { db } from "../db.js";
-import type { Message } from "./kafka.js";
 
 const BATCH_SIZE = 20;
 
@@ -35,8 +35,12 @@ export const sendWaitingEvents = (send: (message: Message) => Promise<void>) =>
     { timeout: 60_000 },
   );
 
+// Kafka keeps events for 7 days, so an older one cannot come again.
 export const removeOldEvents = () =>
-  db.$executeRaw`DELETE FROM outbox WHERE sent_at < now() - interval '7 days'`;
+  Promise.all([
+    db.$executeRaw`DELETE FROM outbox WHERE sent_at < now() - interval '7 days'`,
+    db.$executeRaw`DELETE FROM inbox WHERE handled_at < now() - interval '8 days'`,
+  ]);
 
 let wake: (() => void) | undefined;
 
