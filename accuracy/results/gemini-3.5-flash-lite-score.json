@@ -1,0 +1,702 @@
+{
+  "21": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "KRW",
+      "total": "54000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 56,
+    "milliseconds": 2762
+  },
+  "22": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "61600.00",
+      "tax": "5600.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 60,
+    "milliseconds": 3213
+  },
+  "23": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "75000.00",
+      "tax": "6818.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 60,
+    "milliseconds": 2639
+  },
+  "24": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "111000.00",
+      "tax": "10091.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 62,
+    "milliseconds": 3925
+  },
+  "25": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "281435.00",
+      "tax": "25585.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1167,
+    "outputTokens": 68,
+    "milliseconds": 9798
+  },
+  "26": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "174600.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 57,
+    "milliseconds": 3542
+  },
+  "27": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "VND",
+      "total": "240000.00",
+      "tax": null,
+      "category": "OTHER"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 57,
+    "milliseconds": 2023
+  },
+  "28": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": null,
+      "total": "50000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1167,
+    "outputTokens": 55,
+    "milliseconds": 2523
+  },
+  "29": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "197450.00",
+      "tax": "17950.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1131,
+    "outputTokens": 64,
+    "milliseconds": 3184
+  },
+  "30": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "40000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 56,
+    "milliseconds": 3286
+  },
+  "31": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "25000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 56,
+    "milliseconds": 2317
+  },
+  "32": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "68000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1159,
+    "outputTokens": 56,
+    "milliseconds": 1608
+  },
+  "33": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "198000.00",
+      "tax": null,
+      "category": "OTHER"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 56,
+    "milliseconds": 7242
+  },
+  "34": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": null,
+      "total": "148127.00",
+      "tax": "19557.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 60,
+    "milliseconds": 2116
+  },
+  "35": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "41000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 56,
+    "milliseconds": 2838
+  },
+  "36": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": "Tous Les Jours",
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "40000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 63,
+    "milliseconds": 2398
+  },
+  "37": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": "A FUNG",
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "62000.00",
+      "tax": "5618.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 69,
+    "milliseconds": 2666
+  },
+  "38": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": "PIZZA HUT",
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "282000.00",
+      "tax": "25637.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 66,
+    "milliseconds": 2566
+  },
+  "39": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "29500.00",
+      "tax": "2681.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1131,
+    "outputTokens": 60,
+    "milliseconds": 3548
+  },
+  "40": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "38000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1131,
+    "outputTokens": 56,
+    "milliseconds": 2584
+  },
+  "41": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": "XXI cafe",
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "30000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 59,
+    "milliseconds": 2576
+  },
+  "42": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "39600.00",
+      "tax": "3600.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1171,
+    "outputTokens": 60,
+    "milliseconds": 2233
+  },
+  "43": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "22000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 57,
+    "milliseconds": 2408
+  },
+  "44": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "17999.00",
+      "tax": "1636.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 60,
+    "milliseconds": 2083
+  },
+  "45": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "36000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 56,
+    "milliseconds": 2238
+  },
+  "46": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "3112800.00",
+      "tax": null,
+      "category": "OTHER"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 57,
+    "milliseconds": 2417
+  },
+  "47": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": "Auntie Anne's",
+      "purchasedOn": null,
+      "currency": null,
+      "total": "47000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 60,
+    "milliseconds": 1996
+  },
+  "48": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "1565938.00",
+      "tax": "142358.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1131,
+    "outputTokens": 64,
+    "milliseconds": 3708
+  },
+  "49": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "40000.00",
+      "tax": "3636.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 60,
+    "milliseconds": 1714
+  },
+  "50": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": "PHO 24",
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "140063.00",
+      "tax": "12733.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 67,
+    "milliseconds": 2762
+  },
+  "51": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "377859.00",
+      "tax": "34351.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 62,
+    "milliseconds": 1803
+  },
+  "52": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "13000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1167,
+    "outputTokens": 57,
+    "milliseconds": 3594
+  },
+  "53": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": "D'Crepes",
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "17500.00",
+      "tax": "1591.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 64,
+    "milliseconds": 3955
+  },
+  "54": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": "2017-05-23",
+      "currency": "IDR",
+      "total": "74000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1167,
+    "outputTokens": 66,
+    "milliseconds": 4541
+  },
+  "55": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "VND",
+      "total": "60500.00",
+      "tax": "5500.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1167,
+    "outputTokens": 60,
+    "milliseconds": 5268
+  },
+  "56": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "664329.00",
+      "tax": "60394.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1167,
+    "outputTokens": 62,
+    "milliseconds": 3829
+  },
+  "57": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": null,
+      "total": "176000.00",
+      "tax": "16000.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 60,
+    "milliseconds": 3612
+  },
+  "58": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": "Auntie Anne's",
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "17000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 62,
+    "milliseconds": 2654
+  },
+  "59": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": null,
+      "total": "63000.00",
+      "tax": null,
+      "category": "OTHER"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 56,
+    "milliseconds": 1709
+  },
+  "60": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "138000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1167,
+    "outputTokens": 57,
+    "milliseconds": 5303
+  },
+  "61": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "23000.00",
+      "tax": "2091.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 60,
+    "milliseconds": 2995
+  },
+  "62": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "31500.00",
+      "tax": "2864.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 60,
+    "milliseconds": 4135
+  },
+  "63": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "VND",
+      "total": "28000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 57,
+    "milliseconds": 2623
+  },
+  "64": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": "XXI cafe",
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "48000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 60,
+    "milliseconds": 2214
+  },
+  "65": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "63000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 56,
+    "milliseconds": 2057
+  },
+  "66": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": null,
+      "total": "42000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 57,
+    "milliseconds": 3619
+  },
+  "67": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "54000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 56,
+    "milliseconds": 2928
+  },
+  "68": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": null,
+      "total": "20000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1147,
+    "outputTokens": 55,
+    "milliseconds": 2480
+  },
+  "69": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": "Pancious",
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "250690.00",
+      "tax": "22790.00",
+      "category": "MEALS"
+    },
+    "inputTokens": 1156,
+    "outputTokens": 65,
+    "milliseconds": 4982
+  },
+  "70": {
+    "model": "gemini-3.5-flash-lite",
+    "fields": {
+      "merchant": null,
+      "purchasedOn": null,
+      "currency": "IDR",
+      "total": "40000.00",
+      "tax": null,
+      "category": "MEALS"
+    },
+    "inputTokens": 1167,
+    "outputTokens": 59,
+    "milliseconds": 3094
+  }
+}

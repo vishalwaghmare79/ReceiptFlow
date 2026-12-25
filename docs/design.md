@@ -1,6 +1,6 @@
 # ReceiptFlow design
 
-Status: steps 1 to 4 of the build order were finished on 25 December 2026. Kafka was confirmed as the message system the same day.
+Status: steps 1 to 5 of the build order were finished on 25 December 2026, and the app is live. Kafka was confirmed as the message system the same day.
 
 ReceiptFlow turns a photo of a receipt into an expense that a manager can approve. An employee uploads the receipt, AI fills in the details, the employee corrects them, and a manager decides. Every step is recorded.
 
@@ -239,13 +239,12 @@ The web app checks the status every two seconds while a receipt is processing. T
 
 This is what separates ReceiptFlow from a demo.
 
-- **Test set:** 100 receipts. Around 70 from the public [CORD dataset](https://github.com/clovaai/cord) (Indonesian receipts, CC BY 4.0, credit required) and 30 Indian receipts that you own, with personal details covered.
-- **Labels:** checked by hand. CORD's released labels leave out shop information, so we add the merchant, and confirm the date, ourselves.
-- **Fair test:** 30 receipts are for improving the prompt. The other 70 are used only for the reported score.
-- **Score:** exact match for date, total, tax and currency. Merchant ignores capitals and punctuation. We also count wrong values separately from empty ones, because a wrong amount is worse than a blank.
-- **Published in the README:** accuracy per field, cost per receipt, typical time, and examples it gets wrong.
+- **Test set:** 70 receipts from the public [CORD dataset](https://github.com/clovaai/cord) (Indonesian receipts, CC BY 4.0, credit required). Its authors blurred the shop names and dates, so only totals and tax can be scored. About 30 Indian receipts, with personal details covered, are still needed to score shop names and dates.
+- **Labels:** CORD's own, compared with the pictures by hand.
+- **Fair test:** 20 receipts were for practice. The other 50 were read once, for the published score.
+- **Score:** an amount must match exactly. Wrong values are counted separately from empty ones, because a wrong amount is worse than a blank.
 
-No target is promised here. We report what we measure.
+The result of 25 December 2026 and its limits are in [accuracy/README.md](../accuracy/README.md).
 
 ## 12. Cost
 
@@ -253,7 +252,7 @@ No target is promised here. We report what we measure.
 
 We start on **Google's free tier** with Gemini 3.5 Flash-Lite, which costs nothing. Its [terms](https://aistudio.google.com/docs/terms) say that Google uses what is sent to improve its products and that people may read it, so it may only receive sample receipts. Google does not publish the daily limits for this model; AI Studio shows them for your account.
 
-For real company receipts, a paid service is needed. Some paid prices, checked on 25 December 2026, assuming 5,800 input and 1,500 output tokens for a one-page receipt:
+For real company receipts, a paid service is needed. Some paid prices, checked on 25 December 2026, assuming 5,800 input and 1,500 output tokens for a one-page receipt. The accuracy test later used far fewer, about 1,150 and 60, so real costs are lower:
 
 | Model | Input / output per million tokens | Per receipt | One run of 100 |
 |---|---|---|---|

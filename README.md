@@ -4,7 +4,11 @@ Turns a photo of a receipt into an expense that a manager can approve. AI fills 
 
 **[Try the live demo](https://receiptflow.fly.dev)** as an employee or a manager. No account is needed, and the data is made up. The server sleeps when nobody is using it, so the first page can take a few seconds.
 
-**Status:** in development. Accounts, roles, teams, spending limits, receipt uploads, AI reading and approvals work. A published accuracy score is next. The full plan is in [docs/design.md](docs/design.md).
+**Status:** in development. Accounts, roles, teams, spending limits, receipt uploads, AI reading and approvals work. The full plan is in [docs/design.md](docs/design.md).
+
+## How accurate is it?
+
+On 48 public receipts that were never used for tuning, **47 totals (98%) were exactly right**. Tax was right on all 50. The test is small and all receipts are Indonesian, so [read what it does and does not show](accuracy/README.md).
 
 ## What works now
 
