@@ -5,3 +5,6 @@ coverage/
 apps/api/src/generated/
 *.tsbuildinfo
 storage/
+
+# Public test receipts, downloaded by hand. See accuracy/README.md.
+accuracy/data/

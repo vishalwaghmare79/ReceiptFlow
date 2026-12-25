@@ -17,11 +17,13 @@
     "db:seed": "npm run db:seed -w @receiptflow/api",
     "dev": "concurrently -k -n api,ai,web \"npm run dev -w @receiptflow/api\" \"npm run dev -w @receiptflow/ai-worker\" \"npm run dev -w @receiptflow/web\"",
     "build": "npm run build --workspaces",
-    "typecheck": "npm run typecheck --workspaces",
+    "typecheck": "npm run typecheck --workspaces && tsc -p accuracy",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "npm run test --workspaces --if-present",
-    "audit": "node scripts/audit.mjs"
+    "audit": "node scripts/audit.mjs",
+    "accuracy": "tsx accuracy/run.ts",
+    "accuracy:score": "tsx accuracy/score.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

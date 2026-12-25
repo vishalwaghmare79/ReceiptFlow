@@ -1,0 +1,503 @@
+[
+  {
+    "id": "01",
+    "set": "practice",
+    "source": "test 86",
+    "total": 22000,
+    "tax": null
+  },
+  {
+    "id": "02",
+    "set": "practice",
+    "source": "test 12",
+    "total": 120000,
+    "tax": null
+  },
+  {
+    "id": "03",
+    "set": "practice",
+    "source": "test 54",
+    "total": 10000,
+    "tax": null
+  },
+  {
+    "id": "04",
+    "set": "practice",
+    "source": "test 63",
+    "total": 57000,
+    "tax": null
+  },
+  {
+    "id": "05",
+    "set": "practice",
+    "source": "test 76",
+    "total": 110000,
+    "tax": null,
+    "note": "No line is called total. The cash line is the sum of the items."
+  },
+  {
+    "id": "06",
+    "set": "practice",
+    "source": "test 0",
+    "total": 60000,
+    "tax": 5455
+  },
+  {
+    "id": "07",
+    "set": "practice",
+    "source": "test 42",
+    "total": 16500,
+    "tax": 1500
+  },
+  {
+    "id": "08",
+    "set": "practice",
+    "source": "test 1",
+    "total": 91000,
+    "tax": null
+  },
+  {
+    "id": "09",
+    "set": "practice",
+    "source": "test 50",
+    "total": 19500,
+    "tax": 1773
+  },
+  {
+    "id": "10",
+    "set": "practice",
+    "source": "test 3",
+    "total": 11000,
+    "tax": null
+  },
+  {
+    "id": "11",
+    "set": "practice",
+    "source": "test 49",
+    "total": 23000,
+    "tax": null
+  },
+  {
+    "id": "12",
+    "set": "practice",
+    "source": "test 59",
+    "total": 680500,
+    "tax": 61849
+  },
+  {
+    "id": "13",
+    "set": "practice",
+    "source": "test 61",
+    "total": 24500,
+    "tax": null
+  },
+  {
+    "id": "14",
+    "set": "practice",
+    "source": "test 18",
+    "total": 156000,
+    "tax": null
+  },
+  {
+    "id": "15",
+    "set": "practice",
+    "source": "test 53",
+    "total": 123585,
+    "tax": 11235
+  },
+  {
+    "id": "16",
+    "set": "practice",
+    "source": "test 11",
+    "total": 230000,
+    "tax": null
+  },
+  {
+    "id": "17",
+    "set": "practice",
+    "source": "test 64",
+    "total": 16000,
+    "tax": null
+  },
+  {
+    "id": "18",
+    "set": "practice",
+    "source": "test 77",
+    "total": 17000,
+    "tax": null
+  },
+  {
+    "id": "19",
+    "set": "practice",
+    "source": "test 6",
+    "total": 46000,
+    "tax": null
+  },
+  {
+    "id": "20",
+    "set": "practice",
+    "source": "test 97",
+    "total": 55000,
+    "tax": null
+  },
+  {
+    "id": "21",
+    "set": "score",
+    "source": "test 55",
+    "total": 54000,
+    "tax": null
+  },
+  {
+    "id": "22",
+    "set": "score",
+    "source": "test 27",
+    "total": 61600,
+    "tax": 5600
+  },
+  {
+    "id": "23",
+    "set": "score",
+    "source": "test 99",
+    "total": 75000,
+    "tax": 6818
+  },
+  {
+    "id": "24",
+    "set": "score",
+    "source": "test 7",
+    "total": 111000,
+    "tax": 10091
+  },
+  {
+    "id": "25",
+    "set": "score",
+    "source": "test 14",
+    "total": 281435,
+    "tax": 25585
+  },
+  {
+    "id": "26",
+    "set": "score",
+    "source": "test 4",
+    "total": 174600,
+    "tax": null
+  },
+  {
+    "id": "27",
+    "set": "score",
+    "source": "test 92",
+    "total": 240000,
+    "tax": null
+  },
+  {
+    "id": "28",
+    "set": "score",
+    "source": "test 81",
+    "total": 50000,
+    "tax": null
+  },
+  {
+    "id": "29",
+    "set": "score",
+    "source": "test 85",
+    "total": 197450,
+    "tax": 17950
+  },
+  {
+    "id": "30",
+    "set": "score",
+    "source": "test 52",
+    "total": 40000,
+    "tax": null
+  },
+  {
+    "id": "31",
+    "set": "score",
+    "source": "test 80",
+    "total": 25000,
+    "tax": null
+  },
+  {
+    "id": "32",
+    "set": "score",
+    "source": "test 40",
+    "total": 68000,
+    "tax": null
+  },
+  {
+    "id": "33",
+    "set": "score",
+    "source": "test 71",
+    "total": 198000,
+    "tax": null,
+    "skip": ["total"],
+    "note": "The change shows that a hidden discount was used, so the printed total is not what was paid."
+  },
+  {
+    "id": "34",
+    "set": "score",
+    "source": "test 33",
+    "total": 148127,
+    "tax": 19557
+  },
+  {
+    "id": "35",
+    "set": "score",
+    "source": "test 96",
+    "total": 41000,
+    "tax": null
+  },
+  {
+    "id": "36",
+    "set": "score",
+    "source": "test 22",
+    "total": 40000,
+    "tax": null
+  },
+  {
+    "id": "37",
+    "set": "score",
+    "source": "test 95",
+    "total": 61799,
+    "tax": 5618
+  },
+  {
+    "id": "38",
+    "set": "score",
+    "source": "test 75",
+    "total": 282000,
+    "tax": 25637
+  },
+  {
+    "id": "39",
+    "set": "score",
+    "source": "test 90",
+    "total": 29500,
+    "tax": 2681
+  },
+  {
+    "id": "40",
+    "set": "score",
+    "source": "test 21",
+    "total": 38000,
+    "tax": null
+  },
+  {
+    "id": "41",
+    "set": "score",
+    "source": "test 44",
+    "total": 30000,
+    "tax": null
+  },
+  {
+    "id": "42",
+    "set": "score",
+    "source": "test 84",
+    "total": 39600,
+    "tax": 3600
+  },
+  {
+    "id": "43",
+    "set": "score",
+    "source": "test 73",
+    "total": 22000,
+    "tax": null
+  },
+  {
+    "id": "44",
+    "set": "score",
+    "source": "test 93",
+    "total": 17999,
+    "tax": 1636
+  },
+  {
+    "id": "45",
+    "set": "score",
+    "source": "test 9",
+    "total": 36000,
+    "tax": null,
+    "note": "CORD has no total. The subtotal has no discount, and the change confirms it."
+  },
+  {
+    "id": "46",
+    "set": "score",
+    "source": "test 39",
+    "total": 3112800,
+    "tax": null,
+    "note": "CORD has no total. The card payment is the sum of the items."
+  },
+  {
+    "id": "47",
+    "set": "score",
+    "source": "test 88",
+    "total": 47000,
+    "tax": null
+  },
+  {
+    "id": "48",
+    "set": "score",
+    "source": "test 70",
+    "total": 1565938,
+    "tax": 142358
+  },
+  {
+    "id": "49",
+    "set": "score",
+    "source": "test 66",
+    "total": 40000,
+    "tax": 3636
+  },
+  {
+    "id": "50",
+    "set": "score",
+    "source": "test 94",
+    "total": 140063,
+    "tax": 12733
+  },
+  {
+    "id": "51",
+    "set": "score",
+    "source": "test 20",
+    "total": 377859,
+    "tax": 34351
+  },
+  {
+    "id": "52",
+    "set": "score",
+    "source": "test 65",
+    "total": 13000,
+    "tax": null
+  },
+  {
+    "id": "53",
+    "set": "score",
+    "source": "test 72",
+    "total": 17500,
+    "tax": 1591
+  },
+  {
+    "id": "54",
+    "set": "score",
+    "source": "test 69",
+    "total": 74000,
+    "tax": null,
+    "skip": ["purchasedOn"],
+    "note": "Part of the date is visible, so the date is not scored."
+  },
+  {
+    "id": "55",
+    "set": "score",
+    "source": "test 58",
+    "total": 60500,
+    "tax": 5500
+  },
+  {
+    "id": "56",
+    "set": "score",
+    "source": "test 38",
+    "total": 664329,
+    "tax": 60394,
+    "skip": ["total"],
+    "note": "A discount below the total is cut off, so what was paid is not known."
+  },
+  {
+    "id": "57",
+    "set": "score",
+    "source": "test 19",
+    "total": 176000,
+    "tax": 16000
+  },
+  {
+    "id": "58",
+    "set": "score",
+    "source": "test 10",
+    "total": 17000,
+    "tax": null
+  },
+  {
+    "id": "59",
+    "set": "score",
+    "source": "test 47",
+    "total": 63000,
+    "tax": null
+  },
+  {
+    "id": "60",
+    "set": "score",
+    "source": "test 26",
+    "total": 138000,
+    "tax": null
+  },
+  {
+    "id": "61",
+    "set": "score",
+    "source": "test 83",
+    "total": 23000,
+    "tax": 2091
+  },
+  {
+    "id": "62",
+    "set": "score",
+    "source": "test 30",
+    "total": 31500,
+    "tax": 2864
+  },
+  {
+    "id": "63",
+    "set": "score",
+    "source": "test 2",
+    "total": 28000,
+    "tax": null
+  },
+  {
+    "id": "64",
+    "set": "score",
+    "source": "test 62",
+    "total": 48000,
+    "tax": null
+  },
+  {
+    "id": "65",
+    "set": "score",
+    "source": "test 23",
+    "total": 63000,
+    "tax": null
+  },
+  {
+    "id": "66",
+    "set": "score",
+    "source": "test 57",
+    "total": 42000,
+    "tax": null,
+    "note": "No line is called total. The cash line is the sum of the items."
+  },
+  {
+    "id": "67",
+    "set": "score",
+    "source": "test 35",
+    "total": 54000,
+    "tax": null
+  },
+  {
+    "id": "68",
+    "set": "score",
+    "source": "test 37",
+    "total": 20000,
+    "tax": null,
+    "note": "CORD has no total, but it is printed."
+  },
+  {
+    "id": "69",
+    "set": "score",
+    "source": "test 98",
+    "total": 250690,
+    "tax": 22790
+  },
+  {
+    "id": "70",
+    "set": "score",
+    "source": "test 36",
+    "total": 40000,
+    "tax": null
+  }
+]

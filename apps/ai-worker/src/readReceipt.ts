@@ -22,19 +22,31 @@ const reply = z.object({
   category: z.enum(CATEGORIES).nullable().describe("The kind of expense that fits best"),
 });
 
-const cleanAmount = (value: string | null) => {
-  const match = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(value?.replaceAll(/[,\s]/g, "") ?? "");
-  return match ? `${Number(match[1])}.${(match[2] ?? "").padEnd(2, "0")}` : null;
+// Receipts write the same amount as 1,180.50 or 1.180,50, and large ones as 1,18,000 in India. A separator
+// followed by three digits divides thousands. One followed by one or two digits starts the paise or cents.
+const WHOLE = String.raw`\d+|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d{0,2}(?:\.\d{3})+|[1-9]\d?(?:,\d{2})+,\d{3}`;
+const AMOUNT = new RegExp(String.raw`^(${WHOLE})(?:([.,])(\d{1,2}))?$`);
+const MOST_DIGITS = 8;
+// Here three digits after a separator can also be the small part, so the amount is not certain.
+const THREE_DECIMALS = new Set(["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"]);
+
+const cleanAmount = (value: string | null, currency: string | undefined) => {
+  const [, whole, point, small = ""] = AMOUNT.exec(value?.replaceAll(/\s/g, "") ?? "") ?? [];
+  if (!whole || (point && whole.includes(point))) return null;
+  if (THREE_DECIMALS.has(currency ?? "") && /[.,]/.test(whole)) return null;
+  const digits = whole.replaceAll(/[.,]/g, "");
+  return digits.length > MOST_DIGITS ? null : `${Number(digits)}.${small.padEnd(2, "0")}`;
 };
 
 // Anything that is not exactly right becomes empty, for the employee to fill in.
 export const clean = (value: z.infer<typeof reply>): ReceiptFields => {
+  const currency = value.currency?.trim().toUpperCase();
   const candidate: Record<keyof ReceiptFields, unknown> = {
     merchant: value.merchant?.trim(),
     purchasedOn: value.purchasedOn?.trim(),
-    currency: value.currency?.trim().toUpperCase(),
-    total: cleanAmount(value.total),
-    tax: cleanAmount(value.tax),
+    currency,
+    total: cleanAmount(value.total, currency),
+    tax: cleanAmount(value.tax, currency),
     category: value.category,
   };
   const checked = Object.entries(receiptFields.shape).map(([name, rule]) => {
