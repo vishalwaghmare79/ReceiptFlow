@@ -35,7 +35,8 @@ if (-not $TokenOnly) {
     Save-Secret "APP_SETTINGS" ($settings -join "`n")
 }
 
-Write-Host "`n2. Create a token on Fly's website and press its copy button. Then come back here."
+Write-Host "`n2. Create a deploy token on this page and press its copy button. Then come back here."
+Write-Host "   https://fly.io/apps/receiptflow/tokens"
 Read-Host "Press Enter when the token is copied" | Out-Null
 $token = "$(Get-Clipboard -Raw)".Trim()
 if ($token -notmatch '^(FlyV1 )?fm\d_\S+$') { throw "The clipboard does not hold a Fly token. Copy it and run this again." }

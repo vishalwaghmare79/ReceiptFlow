@@ -52,9 +52,6 @@ jobs:
         if: steps.fly.outputs.connected
       - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
         if: steps.fly.outputs.connected
-      - name: Create the app the first time
-        if: steps.fly.outputs.connected
-        run: flyctl secrets list --app receiptflow > /dev/null 2>&1 || flyctl apps create receiptflow --org personal
       - name: Send the app its settings
         if: steps.fly.outputs.connected
         env:
