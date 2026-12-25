@@ -88,3 +88,6 @@ export const releaseStuckExpenses = () => db.$executeRaw`
   )
   INSERT INTO audit_log (id, expense_id, action)
   SELECT gen_random_uuid(), id, 'READING_TIMED_OUT' FROM released`;
+
+/** Deletes the private copies of visitors who started the demo more than a day ago. */
+export const removeOldDemos = () => db.$executeRaw`SELECT remove_old_demos()`;

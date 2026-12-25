@@ -23,13 +23,13 @@ const toTeam = ({ _count, ...team }: TeamRow) => ({ ...team, memberCount: _count
 
 const checkName = async (tx: Prisma.TransactionClient, name: string | undefined, id?: string) => {
   if (name === undefined) return;
-  const existing = await tx.team.findUnique({ where: { name }, select: { id: true } });
+  const existing = await tx.team.findFirst({ where: { name, demoId: null }, select: { id: true } });
   if (existing && existing.id !== id) throw conflict("A team already has this name.", "name");
 };
 
 const checkManager = async (tx: Prisma.TransactionClient, managerId: string | null | undefined) => {
   if (!managerId) return;
-  const manager = await tx.user.findUnique({ where: { id: managerId } });
+  const manager = await tx.user.findUnique({ where: { id: managerId, demoId: null } });
   if (!manager?.active || manager.role !== Role.MANAGER) {
     const message = "Choose an active person with the manager role.";
     throw new HttpError(400, "INVALID_INPUT", message, { managerId: message });
@@ -40,9 +40,9 @@ export const teamRoutes = Router();
 
 teamRoutes.get("/", async (_req, res) => {
   const [teams, managers] = await Promise.all([
-    db.team.findMany({ select, orderBy: { name: "asc" } }),
+    db.team.findMany({ where: { demoId: null }, select, orderBy: { name: "asc" } }),
     db.user.findMany({
-      where: { role: Role.MANAGER, active: true },
+      where: { role: Role.MANAGER, active: true, demoId: null },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
@@ -68,7 +68,7 @@ teamRoutes.patch("/:id", async (req, res) => {
     await lockPeople(tx, req);
     await checkName(tx, body.name, id);
     await checkManager(tx, body.managerId);
-    return tx.team.update({ where: { id }, data: body, select });
+    return tx.team.update({ where: { id, demoId: null }, data: body, select });
   });
   res.json({ team: toTeam(team) });
 });

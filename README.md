@@ -2,6 +2,8 @@
 
 Turns a photo of a receipt into an expense that a manager can approve. AI fills in the form, and people make the decisions.
 
+**[Try the live demo](https://receiptflow.fly.dev)** as an employee or a manager. No account is needed, and the data is made up. The server sleeps when nobody is using it, so the first page can take a few seconds.
+
 **Status:** in development. Accounts, roles, teams, spending limits, receipt uploads, AI reading and approvals work. A published accuracy score is next. The full plan is in [docs/design.md](docs/design.md).
 
 ## What works now
@@ -103,6 +105,14 @@ npm run typecheck
 - **Warnings never decide anything.** They point out repeated receipts, totals above the limit and unusual dates, and a person chooses.
 - **Totals never mix currencies.** Rupees and dollars are added up separately, because converting them would need an exchange rate.
 - **A repeated receipt can belong to another team.** The manager still gets the warning, but the link only appears for people who may open that expense.
+
+### Demo
+
+- **Every visitor gets a private copy** of a small sample company, so nobody sees or spoils anyone else's. Real accounts never see demo data.
+- **Demo receipts have prepared results,** so visitors never call the AI service. They still go through Kafka and the AI worker like any other receipt.
+- **Visitors cannot upload files,** change a password or become an admin. The database refuses a demo admin too.
+- **Copies are deleted after a day.** The API's database user still cannot delete history. One database function can, and only for old demos.
+- **It can be turned off** with `DEMO=off`.
 
 ### Is Kafka too much for this?
 

@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
+import { SampleReceipts } from "../demo/SampleReceipts";
 import { api } from "../lib/api";
 import { formatDateTime } from "../lib/dates";
 import { formatMinor } from "../lib/money";
@@ -20,7 +21,7 @@ interface ExpensePageData {
 
 const REFRESH_MS = 5_000;
 
-export const Expenses = () => {
+export const Expenses = ({ isDemo }: { isDemo: boolean }) => {
   usePageTitle("My expenses");
   const [page, setPage] = useState(1);
   const [uploading, setUploading] = useState(false);
@@ -76,7 +77,12 @@ export const Expenses = () => {
           <Pagination page={list.data.page} totalPages={list.data.totalPages} onChange={setPage} />
         </>
       )}
-      {uploading && <UploadDialog onClose={() => setUploading(false)} />}
+      {uploading &&
+        (isDemo ? (
+          <SampleReceipts onClose={() => setUploading(false)} />
+        ) : (
+          <UploadDialog onClose={() => setUploading(false)} />
+        ))}
     </>
   );
 };

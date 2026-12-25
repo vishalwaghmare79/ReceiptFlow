@@ -36,6 +36,7 @@ const waitingFor = ({ id, role }: SessionUser): Prisma.ExpenseWhereInput => ({
   ...(role === Role.MANAGER
     ? fromTeamOf(id)
     : {
+        employee: { demoId: null },
         OR: [{ employee: { role: { not: Role.EMPLOYEE } } }, { teamId: null }, { team: { managerId: null } }],
       }),
 });
@@ -60,14 +61,14 @@ export const submit = (id: string, user: SessionUser) =>
     await lockExpense(tx, id);
     const expense = await tx.expense.findFirst({
       where: ownExpense(id, user.id),
-      include: { receipt: true, employee: { select: { teamId: true } } },
+      include: { receipt: true, employee: { select: { teamId: true, demoId: true } } },
     });
     if (!expense) throw notFound("This expense");
     if (expense.status === ExpenseStatus.PROCESSING) throw conflict("The receipt is still being read.");
     if (expense.status !== ExpenseStatus.NEEDS_REVIEW) throw conflict("This expense was already submitted.");
 
     const details = checkComplete(toDetails(expense));
-    const warnings = await findWarnings(tx, id, details, expense.receipt?.fileHash);
+    const warnings = await findWarnings(tx, id, details, expense.receipt?.fileHash, expense.employee.demoId);
     await tx.expense.update({
       where: { id },
       data: {

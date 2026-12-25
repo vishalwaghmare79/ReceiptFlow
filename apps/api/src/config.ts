@@ -11,6 +11,11 @@ const schema = z.object({
   STORAGE_DIR: z.string().min(1).default("storage"),
   // The built web app. Empty during development, when Vite serves it.
   WEB_DIR: z.string().default(""),
+  // Lets visitors try the app without an account.
+  DEMO: z
+    .enum(["on", "off", ""])
+    .default("off")
+    .transform((value) => value === "on"),
   // How many proxies sit in front of the API. Needed to read the visitor's real address.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });

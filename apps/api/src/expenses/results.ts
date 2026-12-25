@@ -9,8 +9,10 @@ import {
 } from "@receiptflow/events";
 import type { Message } from "@receiptflow/platform";
 import { db } from "../db.js";
+import { PREPARED } from "../demo/limits.js";
 import { ExpenseStatus, ExtractionStatus } from "../generated/prisma/client.js";
 import { logger } from "../logger.js";
+import { files } from "./files.js";
 
 export const RESULT_TOPICS = [RECEIPT_EXTRACTED, RECEIPT_UPLOADED_DLQ];
 
@@ -90,6 +92,12 @@ export const handleResult = async ({ topic, key, value }: Message) => {
     logger.error({ topic, key, reason: (error as Error).name }, "A result could not be understood");
     return;
   }
-  if (topic === RECEIPT_EXTRACTED) await saveReading(receiptExtracted.parse(content));
-  else await saveFailedJob(content);
+  if (topic === RECEIPT_EXTRACTED) {
+    const event = receiptExtracted.parse(content);
+    await saveReading(event);
+    // A prepared result is not needed again, and demos must not fill the disk.
+    if (event.data.status === "ok" && event.data.model === PREPARED) {
+      await files.remove(`results/${event.eventId}.json`);
+    }
+  } else await saveFailedJob(content);
 };

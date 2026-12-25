@@ -24,7 +24,8 @@ export const fromTeamOf = (managerId: string): Prisma.ExpenseWhereInput => ({
 /** Submitted expenses: everyone's for an admin, and those of their own teams for a manager. */
 export const submittedTo = ({ id, role }: SessionUser): Prisma.ExpenseWhereInput => ({
   status: { in: SENT_TO_MANAGER },
-  ...(role !== Role.ADMIN && fromTeamOf(id)),
+  // Demo visitors have their own copy of everything, which is not part of the company.
+  ...(role === Role.ADMIN ? { employee: { demoId: null } } : fromTeamOf(id)),
 });
 
 /** Your own, and what was submitted to you. Someone who manages no team sees only their own. */

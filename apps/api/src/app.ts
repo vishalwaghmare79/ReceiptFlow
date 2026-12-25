@@ -8,6 +8,7 @@ import { userRoutes } from "./admin/users.js";
 import { blockCrossSite, requireLogin, requireOwnPassword, requireRole } from "./auth/middleware.js";
 import { authRoutes } from "./auth/routes.js";
 import { config } from "./config.js";
+import { demoRoutes } from "./demo/routes.js";
 import { db } from "./db.js";
 import { approvalRoutes } from "./expenses/approvals.js";
 import { companyRoutes } from "./expenses/company.js";
@@ -51,6 +52,7 @@ export const createApp = () => {
   });
   api.use(blockCrossSite, express.json({ limit: "100kb" }));
   api.use("/auth", authRoutes());
+  api.use("/demo", demoRoutes());
 
   const admin = Router();
   admin.use(requireLogin, requireOwnPassword, requireRole(Role.ADMIN));

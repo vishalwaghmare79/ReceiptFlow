@@ -21,7 +21,8 @@ export const receiptUploaded = z.object({
   type: z.literal(RECEIPT_UPLOADED),
   data: z.object({
     fileKey: z.string(),
-    mimeType: z.enum(["image/jpeg", "application/pdf"]),
+    // The last one is only for demo receipts, which already have a saved result.
+    mimeType: z.enum(["image/jpeg", "application/pdf", "image/svg+xml"]),
     pageCount: z.int().min(1),
   }),
 });

@@ -2,10 +2,11 @@ import { Router, type RequestHandler } from "express";
 import { rateLimit } from "express-rate-limit";
 import multer, { MulterError } from "multer";
 import { z } from "zod";
-import { currentUser } from "../auth/middleware.js";
+import { currentUser, refuseDemo } from "../auth/middleware.js";
 import { db } from "../db.js";
 import { HttpError, idParam, notFound, PAGE_SIZE, pageQuery } from "../errors.js";
 import { ExpenseStatus, type Prisma } from "../generated/prisma/client.js";
+import { drawFromKey } from "../demo/receipts.js";
 import { visibleTo } from "./access.js";
 import { approve, canDecide, deciderColumns, managerOf, reject, submit } from "./approvals.js";
 import { detailsBody, saveDetails } from "./details.js";
@@ -70,7 +71,7 @@ export const expenseRoutes = () => {
       ),
   });
 
-  router.post("/", limitUploads, receiveFile, async (req, res) => {
+  router.post("/", refuseDemo, limitUploads, receiveFile, async (req, res) => {
     if (!req.file) {
       const message = "Choose a receipt to upload.";
       throw new HttpError(400, "INVALID_RECEIPT", message, { receipt: message });
@@ -134,7 +135,7 @@ export const expenseRoutes = () => {
     });
     if (!expense?.receipt) throw notFound("This receipt");
     const { fileKey, mimeType } = expense.receipt;
-    const data = await files.read(fileKey);
+    const data = drawFromKey(fileKey) ?? (await files.read(fileKey));
     if (!data) throw notFound("This receipt");
     res.type(mimeType).set("Content-Disposition", "inline").send(data);
   });

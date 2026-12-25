@@ -55,20 +55,28 @@ model User {
   decisions          Expense[]    @relation("Decider")
   actions            AuditEntry[]
   createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Set for people who only exist in one visitor's demo.
+  demoId             String?      @map("demo_id") @db.Uuid
+  demo               Demo?        @relation(fields: [demoId], references: [id], onDelete: Restrict)
 
   @@index([teamId])
+  @@index([demoId])
   @@map("users")
 }
 
 model Team {
   id        String    @id @default(uuid(7)) @db.Uuid
-  name      String    @unique
+  name      String
   managerId String?   @map("manager_id") @db.Uuid
   manager   User?     @relation("TeamManager", fields: [managerId], references: [id], onDelete: Restrict)
   members   User[]    @relation("TeamMembers")
   expenses  Expense[]
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  demoId    String?   @map("demo_id") @db.Uuid
+  demo      Demo?     @relation(fields: [demoId], references: [id], onDelete: Restrict)
 
+  /// The migration also makes two teams without a demo count as the same.
+  @@unique([demoId, name])
   @@index([managerId])
   @@map("teams")
 }
@@ -221,4 +229,15 @@ model FailedJob {
 
   @@index([resolvedAt, failedAt])
   @@map("failed_jobs")
+}
+
+/// One visitor's private copy of the sample company. The database function remove_old_demos() deletes it.
+model Demo {
+  id        String   @id @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  users     User[]
+  teams     Team[]
+
+  @@index([createdAt])
+  @@map("demos")
 }

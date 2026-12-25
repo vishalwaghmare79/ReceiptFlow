@@ -3,7 +3,7 @@ import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { db } from "../db.js";
 import { HttpError } from "../errors.js";
-import { currentUser, requireLogin } from "./middleware.js";
+import { currentUser, refuseDemo, requireLogin } from "./middleware.js";
 import { checkPassword, hashPassword, newPassword } from "./password.js";
 import { endSession, startSession, type SessionUser } from "./session.js";
 
@@ -15,13 +15,14 @@ const passwordBody = z.object({
   newPassword,
 });
 
-const publicUser = ({ id, name, email, role, teamId, mustChangePassword }: SessionUser) => ({
+export const publicUser = ({ id, name, email, role, teamId, mustChangePassword, demoId }: SessionUser) => ({
   id,
   name,
   email,
   role,
   teamId,
   mustChangePassword,
+  isDemo: demoId !== null,
 });
 
 const limitFailures = (limit: number, perAccount: boolean) =>
@@ -48,7 +49,7 @@ export const authRoutes = () => {
 
   router.post("/login", limitFailures(50, false), limitFailures(10, true), async (req, res) => {
     const body = loginBody.parse(req.body);
-    const user = await db.user.findUnique({ where: { email: body.email } });
+    const user = await db.user.findUnique({ where: { email: body.email, demoId: null } });
     const matches = await checkPassword(user?.passwordHash, body.password);
     // One message for every case, so it does not reveal which accounts exist.
     if (!user || !matches || !user.active) {
@@ -68,7 +69,7 @@ export const authRoutes = () => {
     res.json({ user: publicUser(currentUser(req)) });
   });
 
-  router.post("/password", requireLogin, limitFailures(10, false), async (req, res) => {
+  router.post("/password", requireLogin, refuseDemo, limitFailures(10, false), async (req, res) => {
     const body = passwordBody.parse(req.body);
     const { id } = currentUser(req);
     const { passwordHash } = await db.user.findUniqueOrThrow({ where: { id } });

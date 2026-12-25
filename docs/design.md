@@ -186,6 +186,7 @@ Money is stored as whole numbers in the smallest unit (paise), never as decimals
 | `category_limits` | category, max_total_minor |
 | `outbox` | id, event_id (unique), topic, key, payload, created_at, sent_at |
 | `inbox` | event_id (unique), handled_at |
+| `demos` | id, created_at. `users` and `teams` have a demo_id when they belong to a visitor's copy |
 | `failed_jobs` | id, topic, event, error, failed_at, resolved_at |
 
 - `extractions` keeps what the AI said, and `expenses` keeps what the employee confirmed. Comparing them shows how often people correct the AI.
@@ -204,6 +205,7 @@ Money is stored as whole numbers in the smallest unit (paise), never as decimals
 | `POST /expenses/:id/submit` | Owner | Send for approval |
 | `DELETE /expenses/:id` | Owner | Delete before submitting. The file is removed, and the history stays |
 | `GET /approvals?page=` | Manager, admin | Expenses waiting for their decision |
+| `POST /demo`, `POST /demo/switch`, `GET /demo/receipts`, `POST /demo/receipts/:shop` | Visitors | Start a private demo, change sides, add a sample receipt |
 | `GET /company-expenses?status=&category=&teamId=&month=&page=`, `GET /company-expenses/totals?groupBy=` | Manager, admin | Submitted expenses of their teams, or of everyone, and their totals |
 | `POST /expenses/:id/approve`, `POST /expenses/:id/reject` | Manager, admin | Decide |
 | `GET/POST/PATCH /admin/users`, `POST /admin/users/:id/reset-password` | Admin | People |
@@ -273,7 +275,7 @@ Fly has no spending cap: past $5 it charges for the whole month. So the server c
 
 A real company would run these parts separately, with three copies of each event in Kafka. That would cost far more than a portfolio project needs.
 
-The public demo uses sample receipts with saved results. Live AI reading is limited per day, so a visitor cannot run up your bill.
+The public demo uses sample receipts with prepared results, so a visitor never uses the AI service. Each visitor gets a private copy of a sample company, which is deleted after a day.
 
 ## 13. Testing
 

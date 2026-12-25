@@ -18,11 +18,10 @@ const addPerson = (name: string, email: string, role: Role, teamId?: string) =>
 
 await addPerson("Meera Joshi", "admin@example.com", Role.ADMIN);
 const manager = await addPerson("Arjun Nair", "manager@example.com", Role.MANAGER);
-const team = await db.team.upsert({
-  where: { name: "Engineering" },
-  update: {},
-  create: { name: "Engineering", managerId: manager.id },
-});
+const name = "Engineering";
+const team =
+  (await db.team.findFirst({ where: { name, demoId: null } })) ??
+  (await db.team.create({ data: { name, managerId: manager.id } }));
 await addPerson("Kavya Rao", "employee@example.com", Role.EMPLOYEE, team.id);
 
 await db.categoryLimit.createMany({

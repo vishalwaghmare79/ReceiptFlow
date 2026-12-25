@@ -15,7 +15,7 @@ export const emptyDatabase = async () => {
   const owner = new Client({ connectionString: process.env.DATABASE_OWNER_URL });
   await owner.connect();
   await owner.query(
-    "TRUNCATE users, teams, sessions, category_limits, expenses, receipts, audit_log, outbox, inbox, extractions, failed_jobs CASCADE",
+    "TRUNCATE demos, users, teams, sessions, category_limits, expenses, receipts, audit_log, outbox, inbox, extractions, failed_jobs CASCADE",
   );
   await owner.end();
 };

@@ -239,6 +239,7 @@ const startApp = async () => {
       WEB_ORIGIN: SITE,
       WEB_DIR: "/app/apps/web/dist",
       TRUST_PROXY: "1",
+      DEMO: process.env.DEMO ?? "off",
     },
   });
   // The worker gets the AI key and nothing about the database.

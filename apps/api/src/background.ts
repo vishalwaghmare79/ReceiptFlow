@@ -1,7 +1,7 @@
 import { TOPICS } from "@receiptflow/events";
 import type { Producer } from "@receiptflow/platform";
 import { handleResult, RESULT_TOPICS } from "./expenses/results.js";
-import { releaseStuckExpenses } from "./expenses/service.js";
+import { removeOldDemos, releaseStuckExpenses } from "./expenses/service.js";
 import { logger } from "./logger.js";
 import { messaging } from "./messaging/kafka.js";
 import { removeOldEvents, sendWaitingEvents, waitForEvents, wakeOutbox } from "./messaging/outbox.js";
@@ -44,7 +44,7 @@ export const startBackgroundWork = () => {
   };
 
   const tidy = () => {
-    Promise.all([releaseStuckExpenses(), removeOldEvents()]).catch((error: unknown) =>
+    Promise.all([releaseStuckExpenses(), removeOldEvents(), removeOldDemos()]).catch((error: unknown) =>
       logger.error({ err: error }, "Tidying up failed"),
     );
   };

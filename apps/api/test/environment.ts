@@ -11,6 +11,7 @@ export const testUrl = (name: "DATABASE_URL" | "DATABASE_OWNER_URL") => {
 };
 
 process.env.NODE_ENV = "test";
+process.env.DEMO = "on";
 process.env.TOPIC_PREFIX = "test.";
 process.env.STORAGE_DIR = mkdtempSync(join(tmpdir(), "receiptflow-"));
 process.env.DATABASE_URL = testUrl("DATABASE_URL");

@@ -34,6 +34,12 @@ export const requireOwnPassword: RequestHandler = (req, _res, next) => {
   next();
 };
 
+// Demo visitors use prepared receipts, so nobody uploads private files or uses up the AI service.
+export const refuseDemo: RequestHandler = (req, _res, next) => {
+  if (currentUser(req).demoId) throw new HttpError(403, "NOT_IN_DEMO", "This is not available in the demo.");
+  next();
+};
+
 export const requireRole =
   (...roles: Role[]): RequestHandler =>
   (req, _res, next) => {

@@ -32,12 +32,13 @@ userRoutes.get("/", async (req, res) => {
   const { page } = pageQuery.parse(req.query);
   const [users, total] = await Promise.all([
     db.user.findMany({
+      where: { demoId: null },
       select,
       orderBy: [{ active: "desc" }, { name: "asc" }, { id: "asc" }],
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
-    db.user.count(),
+    db.user.count({ where: { demoId: null } }),
   ]);
   res.json({ users, page, total, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) });
 });
@@ -62,7 +63,10 @@ userRoutes.patch("/:id", async (req, res) => {
 
   const user = await db.$transaction(async (tx) => {
     await lockPeople(tx, req);
-    const current = await tx.user.findUnique({ where: { id }, include: { managedTeams: true } });
+    const current = await tx.user.findUnique({
+      where: { id, demoId: null },
+      include: { managedTeams: true },
+    });
     if (!current) throw notFound("This person");
 
     const role = body.role ?? current.role;
@@ -88,7 +92,7 @@ userRoutes.post("/:id/reset-password", async (req, res) => {
   const password = temporaryPassword();
   const passwordHash = await hashPassword(password);
   await db.$transaction([
-    db.user.update({ where: { id }, data: { passwordHash, mustChangePassword: true } }),
+    db.user.update({ where: { id, demoId: null }, data: { passwordHash, mustChangePassword: true } }),
     db.session.deleteMany({ where: { userId: id } }),
   ]);
   res.json({ temporaryPassword: password });

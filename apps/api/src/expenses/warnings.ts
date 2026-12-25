@@ -2,6 +2,7 @@
 import { z } from "zod";
 import type { SessionUser } from "../auth/session.js";
 import { db } from "../db.js";
+import { DEMO_LIMITS } from "../demo/limits.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import type { CompleteDetails } from "./approvals.js";
 import { SENT_TO_MANAGER, visibleTo } from "./access.js";
@@ -24,10 +25,11 @@ const warning = z.discriminatedUnion("code", [
 export type Warning = z.infer<typeof warning>;
 
 // The Swedish format is the same as ISO: 2026-12-25.
-const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: TIME_ZONE });
+export const dateDaysAgo = (days: number) =>
+  new Date(Date.now() - days * DAY_MS).toLocaleDateString("sv-SE", { timeZone: TIME_ZONE });
 
 const checkDate = (purchasedOn: string): Warning[] => {
-  const age = (Date.parse(today()) - Date.parse(purchasedOn)) / DAY_MS;
+  const age = (Date.parse(dateDaysAgo(0)) - Date.parse(purchasedOn)) / DAY_MS;
   if (age < 0) return [{ code: "FUTURE_DATE" }];
   return age > OLD_AFTER_DAYS ? [{ code: "OLD_DATE" }] : [];
 };
@@ -37,10 +39,11 @@ export const findWarnings = async (
   id: string,
   details: CompleteDetails,
   fileHash: string | undefined,
+  demoId: string | null,
 ): Promise<Warning[]> => {
   const { merchant, purchasedOn, currency, totalMinor, taxMinor, category } = details;
   // Drafts are left out, because people often upload twice and delete one.
-  const other = { id: { not: id }, status: { in: SENT_TO_MANAGER } };
+  const other = { id: { not: id }, status: { in: SENT_TO_MANAGER }, employee: { demoId } };
   const newestFirst = { select: { id: true }, orderBy: { submittedAt: "desc" } } as const;
   const sameFile = fileHash
     ? await tx.expense.findFirst({ where: { ...other, receipt: { fileHash } }, ...newestFirst })
@@ -55,14 +58,16 @@ export const findWarnings = async (
     },
     ...newestFirst,
   });
-  const limit = await tx.categoryLimit.findUnique({ where: { category } });
+  const limitMinor = demoId
+    ? DEMO_LIMITS[category]
+    : (await tx.categoryLimit.findUnique({ where: { category } }))?.maxTotalMinor;
 
   const warnings: Warning[] = [];
   if (sameFile) warnings.push({ code: "SAME_FILE", expenseId: sameFile.id });
   else if (sameDetails) warnings.push({ code: "SAME_DETAILS", expenseId: sameDetails.id });
-  if (limit && currency !== LIMIT_CURRENCY) warnings.push({ code: "LIMIT_NOT_CHECKED" });
-  else if (limit && totalMinor > limit.maxTotalMinor) {
-    warnings.push({ code: "OVER_LIMIT", limitMinor: limit.maxTotalMinor });
+  if (limitMinor && currency !== LIMIT_CURRENCY) warnings.push({ code: "LIMIT_NOT_CHECKED" });
+  else if (limitMinor && totalMinor > limitMinor) {
+    warnings.push({ code: "OVER_LIMIT", limitMinor });
   }
   warnings.push(...checkDate(purchasedOn));
   if (taxMinor !== null && taxMinor > totalMinor) warnings.push({ code: "TAX_ABOVE_TOTAL" });

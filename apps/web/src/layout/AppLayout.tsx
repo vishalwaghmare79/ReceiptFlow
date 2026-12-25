@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { Link, NavLink, Outlet } from "react-router";
+import { DemoBar } from "../demo/DemoBar";
 import { api } from "../lib/api";
 import { ROLE_NAMES, type CurrentUser } from "../lib/types";
 import { Button } from "../ui/Button";
@@ -24,6 +25,13 @@ export const AppLayout = ({ user }: { user: CurrentUser }) => {
     onSuccess: () => window.location.assign("/login"),
   });
 
+  const who = (
+    <>
+      <span className="block truncate text-sm font-medium">{user.name}</span>
+      <span className="block text-sm text-muted">{ROLE_NAMES[user.role]}</span>
+    </>
+  );
+
   return (
     <>
       <a
@@ -32,6 +40,7 @@ export const AppLayout = ({ user }: { user: CurrentUser }) => {
       >
         Skip to content
       </a>
+      {user.isDemo && <DemoBar user={user} />}
       <header className="border-b border-line bg-paper">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <div className="flex min-h-16 items-center justify-between gap-4">
@@ -40,16 +49,17 @@ export const AppLayout = ({ user }: { user: CurrentUser }) => {
               ReceiptFlow
             </Link>
             <div className="flex min-w-0 items-center gap-1">
-              <Link
-                to="/password"
-                className="min-w-0 rounded-md px-3 py-1.5 text-right leading-tight hover:bg-tint"
-              >
-                <span className="block truncate text-sm font-medium">{user.name}</span>
-                <span className="block text-sm text-muted">
-                  {ROLE_NAMES[user.role]}
+              {user.isDemo ? (
+                <p className="min-w-0 px-3 text-right leading-tight">{who}</p>
+              ) : (
+                <Link
+                  to="/password"
+                  className="min-w-0 rounded-md px-3 py-1.5 text-right leading-tight hover:bg-tint"
+                >
+                  {who}
                   <span className="sr-only">, change password</span>
-                </span>
-              </Link>
+                </Link>
+              )}
               <Button
                 variant="quiet"
                 className="shrink-0 px-3"

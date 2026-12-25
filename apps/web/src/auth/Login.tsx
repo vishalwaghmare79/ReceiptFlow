@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { Navigate, useLocation } from "react-router";
+import { TryDemo } from "../demo/TryDemo";
 import { api } from "../lib/api";
-import type { CurrentUser } from "../lib/types";
+import { homeOf, type CurrentUser } from "../lib/types";
 import { usePageTitle } from "../lib/usePageTitle";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
@@ -20,7 +21,7 @@ export const Login = () => {
     onSuccess: (result) => switchUser(client, result.user),
   });
 
-  if (user) return <Navigate to={state?.from ?? "/"} replace />;
+  if (user) return <Navigate to={(!user.isDemo && state?.from) || homeOf(user)} replace />;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -38,6 +39,7 @@ export const Login = () => {
         </Button>
         <p className="text-sm text-muted">Forgot your password? Ask an admin to reset it.</p>
       </form>
+      <TryDemo />
     </AuthCard>
   );
 };

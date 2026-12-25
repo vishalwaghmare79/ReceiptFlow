@@ -8,7 +8,7 @@ import { Role } from "./generated/prisma/enums.js";
 
 export const firstAdmin = async (settings: { email?: string; password?: string }) => {
   const login = { email: email.parse(settings.email), password: newPassword.parse(settings.password) };
-  const [first, second] = await db.user.findMany({ take: 2 });
+  const [first, second] = await db.user.findMany({ where: { demoId: null }, take: 2 });
   if (first && (second || first.role !== Role.ADMIN || !first.mustChangePassword)) return "unchanged";
   if (first?.email === login.email && (await checkPassword(first.passwordHash, login.password))) {
     return "unchanged";

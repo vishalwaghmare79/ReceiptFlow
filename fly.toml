@@ -11,6 +11,8 @@ kill_timeout = "60s"
   WEB_ORIGIN = "https://receiptflow.fly.dev"
   # Fly has no spending cap, so the server stops itself after this many hours awake in a month.
   MAX_HOURS_PER_MONTH = "50"
+  # Visitors can try the app without an account.
+  DEMO = "on"
 
 [http_service]
   internal_port = 4100

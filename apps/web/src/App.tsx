@@ -31,7 +31,7 @@ const SignedIn = ({ user }: { user: CurrentUser }) => {
     <Routes>
       <Route path="/password" element={<ChangePassword user={user} />} />
       <Route element={<AppLayout user={user} />}>
-        <Route index element={<Expenses />} />
+        <Route index element={<Expenses isDemo={user.isDemo} />} />
         <Route path="/expenses/:id" element={<ExpensePage />} />
         {user.role !== "EMPLOYEE" && (
           <>

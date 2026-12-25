@@ -7,7 +7,12 @@ export interface CurrentUser {
   role: Role;
   teamId: string | null;
   mustChangePassword: boolean;
+  /** A visitor trying the app with sample data. */
+  isDemo: boolean;
 }
+
+/** A demo manager starts where the work is. Everyone else starts with their own expenses. */
+export const homeOf = ({ isDemo, role }: CurrentUser) => (isDemo && role === "MANAGER" ? "/approvals" : "/");
 
 export interface NamedItem {
   id: string;

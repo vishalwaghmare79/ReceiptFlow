@@ -5,6 +5,7 @@ const VARIANTS = {
   secondary: "border border-field bg-paper hover:border-ink",
   danger: "bg-reject text-paper hover:opacity-90",
   quiet: "hover:bg-tint",
+  onDark: "border border-paper/60 hover:bg-paper hover:text-ink focus-visible:outline-paper",
 };
 
 interface Props extends ComponentProps<"button"> {
