@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { api } from "../lib/api";
 import type { ExpenseDetails, ExpenseStatus } from "../lib/types";
 import { usePageTitle } from "../lib/usePageTitle";
@@ -75,6 +75,7 @@ const ReceiptFile = ({ expense }: { expense: ExpenseDetails }) => {
 export const ExpensePage = () => {
   usePageTitle("Expense");
   const { id = "" } = useParams();
+  const location = useLocation();
   const [deleting, setDeleting] = useState(false);
   const details = useQuery({
     queryKey: ["expense", id],
@@ -82,15 +83,20 @@ export const ExpensePage = () => {
     refetchInterval: ({ state }) => (state.data?.status === "PROCESSING" ? REFRESH_MS : false),
   });
   const expense = details.data;
+  // The list this was opened from, when there is one.
+  const openedFrom = (location.state as { back?: { to: string; text: string } } | null)?.back;
+  const usual =
+    expense && !expense.isOwn ? { to: "/approvals", text: "Approvals" } : { to: "/", text: "My expenses" };
+  const back = openedFrom ?? usual;
 
   return (
     <>
       <Link
-        to={expense && !expense.isOwn ? "/approvals" : "/"}
+        to={back.to}
         className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-muted underline-offset-4 hover:text-text hover:underline"
       >
         <ArrowLeft size={18} aria-hidden="true" />
-        {expense && !expense.isOwn ? "Approvals" : "My expenses"}
+        {back.text}
       </Link>
       {details.isPending && <Loading />}
       {details.isError && !expense && (

@@ -10,6 +10,7 @@ import { authRoutes } from "./auth/routes.js";
 import { config } from "./config.js";
 import { db } from "./db.js";
 import { approvalRoutes } from "./expenses/approvals.js";
+import { companyRoutes } from "./expenses/company.js";
 import { expenseRoutes } from "./expenses/routes.js";
 import { errorHandler, unknownRoute } from "./errors.js";
 import { logger } from "./logger.js";
@@ -60,6 +61,7 @@ export const createApp = () => {
   api.use("/admin", admin);
 
   api.use("/expenses", requireLogin, requireOwnPassword, expenseRoutes());
+  api.use("/company-expenses", requireLogin, requireOwnPassword, companyRoutes);
   api.use("/approvals", requireLogin, requireOwnPassword, approvalRoutes);
 
   app.use("/api", api, unknownRoute);

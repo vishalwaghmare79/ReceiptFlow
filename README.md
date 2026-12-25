@@ -15,6 +15,7 @@ Turns a photo of a receipt into an expense that a manager can approve. AI fills 
 - Employees check and correct the details, and can type them when the AI is not available
 - Employees submit an expense, and their manager approves it or rejects it with a reason
 - Managers see warnings, such as a repeated receipt or a total above the limit
+- Admins see everything the company submitted, and managers their own team's, with filters and totals by category, team or month
 - Every expense shows its full history, including what the employee corrected
 - Admins see receipts that could not be read, and can try them again
 
@@ -100,6 +101,7 @@ npm run typecheck
 - **Two decisions at once cannot both count.** The expense is locked while someone decides, and the second person is told what already happened. A test runs this repeatedly.
 - **The database checks the main rules too.** PostgreSQL refuses a decision on your own expense, a rejection without a reason, or a submitted expense with missing details, even if the code has a mistake.
 - **Warnings never decide anything.** They point out repeated receipts, totals above the limit and unusual dates, and a person chooses.
+- **Totals never mix currencies.** Rupees and dollars are added up separately, because converting them would need an exchange rate.
 - **A repeated receipt can belong to another team.** The manager still gets the warning, but the link only appears for people who may open that expense.
 
 ### Is Kafka too much for this?

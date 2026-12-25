@@ -6,6 +6,7 @@ import { Teams } from "./admin/Teams";
 import { ChangePassword } from "./auth/ChangePassword";
 import { Login } from "./auth/Login";
 import { useCurrentUser } from "./auth/useCurrentUser";
+import { CompanyExpenses } from "./company/CompanyExpenses";
 import { Approvals } from "./expenses/Approvals";
 import { ExpensePage } from "./expenses/ExpensePage";
 import { Expenses } from "./expenses/Expenses";
@@ -32,7 +33,12 @@ const SignedIn = ({ user }: { user: CurrentUser }) => {
       <Route element={<AppLayout user={user} />}>
         <Route index element={<Expenses />} />
         <Route path="/expenses/:id" element={<ExpensePage />} />
-        {user.role !== "EMPLOYEE" && <Route path="/approvals" element={<Approvals />} />}
+        {user.role !== "EMPLOYEE" && (
+          <>
+            <Route path="/approvals" element={<Approvals />} />
+            <Route path="/company" element={<CompanyExpenses isAdmin={user.role === "ADMIN"} />} />
+          </>
+        )}
         {user.role === "ADMIN" && (
           <>
             <Route path="/admin/people" element={<People currentUser={user} />} />

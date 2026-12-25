@@ -18,6 +18,7 @@ const useDecision = (id: string, action: "approve" | "reject") => {
       return Promise.all([
         client.invalidateQueries({ queryKey: ["expense", id] }),
         client.invalidateQueries({ queryKey: ["approvals"] }),
+        client.invalidateQueries({ queryKey: ["company"] }),
       ]);
     },
   });

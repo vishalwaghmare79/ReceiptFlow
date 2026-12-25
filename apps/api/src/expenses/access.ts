@@ -21,10 +21,13 @@ export const fromTeamOf = (managerId: string): Prisma.ExpenseWhereInput => ({
   employee: { role: Role.EMPLOYEE },
 });
 
-/** Your own, and once submitted, those of your team. Admins see everyone's once submitted. */
-export const visibleTo = ({ id, role }: SessionUser): Prisma.ExpenseWhereInput => {
-  const visible: Prisma.ExpenseWhereInput[] = [{ employeeId: id, status: { not: ExpenseStatus.DELETED } }];
-  if (role === Role.ADMIN) visible.push({ status: { in: SENT_TO_MANAGER } });
-  if (role === Role.MANAGER) visible.push({ status: { in: SENT_TO_MANAGER }, ...fromTeamOf(id) });
-  return { OR: visible };
-};
+/** Submitted expenses: everyone's for an admin, and those of their own teams for a manager. */
+export const submittedTo = ({ id, role }: SessionUser): Prisma.ExpenseWhereInput => ({
+  status: { in: SENT_TO_MANAGER },
+  ...(role !== Role.ADMIN && fromTeamOf(id)),
+});
+
+/** Your own, and what was submitted to you. Someone who manages no team sees only their own. */
+export const visibleTo = (user: SessionUser): Prisma.ExpenseWhereInput => ({
+  OR: [{ employeeId: user.id, status: { not: ExpenseStatus.DELETED } }, submittedTo(user)],
+});

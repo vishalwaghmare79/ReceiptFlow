@@ -204,6 +204,7 @@ Money is stored as whole numbers in the smallest unit (paise), never as decimals
 | `POST /expenses/:id/submit` | Owner | Send for approval |
 | `DELETE /expenses/:id` | Owner | Delete before submitting. The file is removed, and the history stays |
 | `GET /approvals?page=` | Manager, admin | Expenses waiting for their decision |
+| `GET /company-expenses?status=&category=&teamId=&month=&page=`, `GET /company-expenses/totals?groupBy=` | Manager, admin | Submitted expenses of their teams, or of everyone, and their totals |
 | `POST /expenses/:id/approve`, `POST /expenses/:id/reject` | Manager, admin | Decide |
 | `GET/POST/PATCH /admin/users`, `POST /admin/users/:id/reset-password` | Admin | People |
 | `GET/POST/PATCH /admin/teams` | Admin | Teams and their managers |
@@ -218,8 +219,9 @@ The web app checks the status every two seconds while a receipt is processing. T
 2. **My expenses:** list with status, and a button to add a receipt. On a phone it opens the camera
 3. **Review:** receipt on one side, filled-in form on the other, with empty and doubtful fields marked
 4. **Approvals:** the manager's list, with warnings visible
-5. **Expense details:** receipt, details, warnings, decision and full history
-6. **Admin:** people, teams, limits and failed jobs
+5. **Company or team expenses:** everything submitted, with filters and totals
+6. **Expense details:** receipt, details, warnings, decision and full history
+7. **Admin:** people, teams, limits and failed jobs
 
 ## 10. Security
 
