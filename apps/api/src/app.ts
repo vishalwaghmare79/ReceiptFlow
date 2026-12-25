@@ -8,7 +8,9 @@ import { blockCrossSite, requireLogin, requireOwnPassword, requireRole } from ".
 import { authRoutes } from "./auth/routes.js";
 import { config } from "./config.js";
 import { db } from "./db.js";
+import { expenseRoutes } from "./expenses/routes.js";
 import { errorHandler, unknownRoute } from "./errors.js";
+import { logger } from "./logger.js";
 import { Role } from "./generated/prisma/client.js";
 
 export const createApp = () => {
@@ -18,7 +20,7 @@ export const createApp = () => {
 
   app.use(
     pinoHttp({
-      enabled: config.NODE_ENV !== "test",
+      logger,
       // No headers or bodies, so cookies and passwords never reach the logs.
       serializers: {
         req: ({ id, method, url }) => ({ id, method, path: String(url).split("?")[0] }),
@@ -47,6 +49,8 @@ export const createApp = () => {
   admin.use("/teams", teamRoutes);
   admin.use("/limits", limitRoutes);
   api.use("/admin", admin);
+
+  api.use("/expenses", requireLogin, requireOwnPassword, expenseRoutes());
 
   app.use("/api", api);
   app.use(unknownRoute, errorHandler);

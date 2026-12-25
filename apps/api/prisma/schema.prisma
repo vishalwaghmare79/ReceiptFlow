@@ -27,6 +27,17 @@ enum Category {
   @@map("category")
 }
 
+enum ExpenseStatus {
+  PROCESSING
+  NEEDS_REVIEW
+  SUBMITTED
+  APPROVED
+  REJECTED
+  DELETED
+
+  @@map("expense_status")
+}
+
 model User {
   id                 String    @id @default(uuid(7)) @db.Uuid
   name               String
@@ -40,6 +51,8 @@ model User {
   team               Team?     @relation("TeamMembers", fields: [teamId], references: [id], onDelete: Restrict)
   managedTeams       Team[]    @relation("TeamManager")
   sessions           Session[]
+  expenses           Expense[]
+  actions            AuditEntry[]
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([teamId])
@@ -77,4 +90,63 @@ model CategoryLimit {
   maxTotalMinor Int      @map("max_total_minor")
 
   @@map("category_limits")
+}
+
+model Expense {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  employeeId String        @map("employee_id") @db.Uuid
+  employee   User          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  status     ExpenseStatus @default(PROCESSING)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  receipt    Receipt?
+  history    AuditEntry[]
+
+  @@index([employeeId, createdAt(sort: Desc)])
+  @@index([status, createdAt])
+  @@map("expenses")
+}
+
+model Receipt {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  expenseId String  @unique @map("expense_id") @db.Uuid
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  fileKey   String  @unique @map("file_key")
+  /// SHA-256 of the file as it was uploaded, for finding exact duplicates.
+  fileHash  String  @map("file_hash")
+  mimeType  String  @map("mime_type")
+  pageCount Int     @map("page_count")
+
+  @@index([fileHash])
+  @@map("receipts")
+}
+
+/// The API's database user can add rows here, but never change or remove them.
+model AuditEntry {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  expenseId String   @map("expense_id") @db.Uuid
+  expense   Expense  @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  /// Empty when the system did it.
+  actorId   String?  @map("actor_id") @db.Uuid
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action    String
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([expenseId, createdAt])
+  @@map("audit_log")
+}
+
+/// Events waiting to be sent to Kafka, saved together with the change they describe.
+model OutboxEvent {
+  id        BigInt    @id @default(autoincrement())
+  eventId   String    @unique @map("event_id") @db.Uuid
+  topic     String
+  key       String
+  payload   Json
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  sentAt    DateTime? @map("sent_at") @db.Timestamptz(3)
+
+  @@index([sentAt, id])
+  @@map("outbox")
 }

@@ -22,5 +22,7 @@ export default tseslint.config(
     plugins: { "react-hooks": reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },
+  // Stand-ins in tests often match an async function without waiting for anything.
+  { files: ["**/test/**/*.ts"], rules: { "@typescript-eslint/require-await": "off" } },
   { files: ["**/*.{js,mjs}"], languageOptions: { globals: globals.node } },
 );

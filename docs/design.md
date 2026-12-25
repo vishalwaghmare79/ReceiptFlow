@@ -1,6 +1,6 @@
 # ReceiptFlow design
 
-Status: step 1 of the build order was finished on 25 December 2026. The message system will be confirmed before step 2.
+Status: steps 1 and 2 of the build order were finished on 25 December 2026. Kafka was confirmed as the message system the same day.
 
 ReceiptFlow turns a photo of a receipt into an expense that a manager can approve. An employee uploads the receipt, AI fills in the details, the employee corrects them, and a manager decides. Every step is recorded.
 
@@ -25,6 +25,7 @@ stateDiagram-v2
     NEEDS_REVIEW --> SUBMITTED: employee confirms details
     SUBMITTED --> APPROVED: manager approves
     SUBMITTED --> REJECTED: manager rejects with a reason
+    PROCESSING --> DELETED: employee deletes
     NEEDS_REVIEW --> DELETED: employee deletes
     APPROVED --> [*]
     REJECTED --> [*]
@@ -40,13 +41,13 @@ flowchart LR
     Web[React app] --> API[API service]
     API --> DB[(PostgreSQL)]
     API --> Files[(Receipt files)]
-    API -- receipt.uploaded --> Q{{RabbitMQ}}
-    Q --> AI[AI worker]
+    API -- receipt.uploaded --> K{{Kafka}}
+    K --> AI[AI worker]
     AI --> Files
     AI --> Claude[Claude API]
-    AI -- receipt.extracted --> Q
-    Q --> API
-    Q -- expense.decided --> N[Notification worker]
+    AI -- receipt.extracted --> K
+    K --> API
+    K -- expense.decided --> N[Notification worker]
     N --> Email[Email]
 ```
 
@@ -60,35 +61,30 @@ flowchart LR
 
 Everything lives in one repository. Each service has its own Docker image and can be deployed or restarted alone.
 
-### Why RabbitMQ
+### Why Kafka, honestly
 
-Reading a receipt is slow and can fail, so it must not run inside the upload request. The work is a list of separate jobs, each done once, which is what RabbitMQ is made for:
+Reading a receipt is slow and can fail, so it must not run inside the upload request. A simple job queue such as RabbitMQ would handle that much, and would be lighter to run. Kafka earns its place through three things we use and show:
 
-- each job waits in a queue until a worker confirms it is finished, so a crashed worker loses nothing
-- a worker takes only a few jobs at a time, and adding workers clears a backlog faster
-- failed jobs can wait and be tried again, then move to a separate queue for a person to look at
-- one event can go to several queues, so adding emails needs no change to the AI worker
+- several services read the same events independently, so adding emails or reports needs no change to the API
+- events are kept for seven days, so they can be replayed after fixing a bug
+- a stopped worker continues from where it left off
 
-**Why not Kafka?** Kafka suits large streams of events that many systems read again later. We have a small number of jobs and no need to replay a stream, so Kafka would add setup and memory use without a benefit here.
+At this size Kafka is more than the load needs. The README says so, because an interviewer will ask.
 
 ## 4. Events
 
-Services publish to one topic exchange, `receiptflow.events`. Each service has its own queue.
+Every event uses `expenseId` as its Kafka key, so events for one expense stay in order. Each topic has three partitions, which lets up to three workers share the load.
 
-| Event | Sent by | Queue | When |
+| Topic | Sent by | Read by | When |
 |---|---|---|---|
-| `receipt.uploaded.v1` | API | `ai-worker.receipts` | A receipt is stored |
-| `receipt.extracted.v1` | AI worker | `api.extractions` | Reading finished, successfully or not |
-| `expense.decided.v1` | API | `notifier.decisions` | A manager approves or rejects |
+| `receipt.uploaded.v1` | API | AI worker | A receipt is stored |
+| `receipt.extracted.v1` | AI worker | API | Reading finished, successfully or not |
+| `expense.decided.v1` | API | Notifier | A manager approves or rejects |
+| `receipt.uploaded.dlq.v1` | AI worker | API | Every attempt at a receipt failed |
 
-Two more queues handle problems for each queue above:
+The API copies events from the last topic (the dead-letter topic) into the `failed_jobs` table, where an admin can retry or remove each one.
 
-- `<queue>.retry` holds a failed job for 30 seconds, then returns it to the main queue
-- `<queue>.failed` receives jobs that failed three times. The API moves them into the `failed_jobs` table, where an admin can retry or remove each one, because RabbitMQ cannot pick a single message out of a queue
-
-Queues are durable quorum queues, and messages are saved to disk. The sender waits for RabbitMQ to confirm each message. A worker confirms a job only after its result is safely sent.
-
-RabbitMQ does not promise order once there are retries or several workers. The API therefore checks the expense's current status before applying any event, instead of relying on order.
+The sender waits until Kafka has stored each event. A worker marks an event as done only after its result is safely sent.
 
 Every event has the same outer shape:
 
@@ -118,13 +114,14 @@ Any field the AI cannot read is `null`. It is told never to guess.
 
 | Problem | How it is handled |
 |---|---|
-| The API saves an expense but crashes before sending the event | **Outbox:** the expense and its event are saved in one database transaction. A small loop sends unsent events, and marks one as sent only after RabbitMQ confirms it |
-| A worker crashes halfway through a receipt | The job was not confirmed, so RabbitMQ gives it to another worker |
-| RabbitMQ is down | Uploads still work. Events wait in the outbox and are sent when it returns |
-| RabbitMQ delivers an event twice | **Inbox:** the API stores each handled `eventId` with a unique constraint and ignores repeats |
+| The API saves an expense but crashes before sending the event | **Outbox:** the expense and its event are saved in one database transaction. A small loop sends unsent events, and marks one as sent only after Kafka confirms it |
+| A worker crashes halfway through a receipt | The event was not marked as done, so Kafka gives it to the next worker |
+| A file crashes or hangs the picture or PDF library | It runs in a separate process. That upload is refused, and the API carries on |
+| Kafka is down | Uploads still work. Events wait in the outbox and are sent when it returns |
+| Kafka delivers an event twice | **Inbox:** the API stores each handled `eventId` with a unique constraint and ignores repeats |
 | A repeat would pay for the AI twice | The worker saves its result beside the receipt file and reuses it |
-| The AI service is slow or busy | The SDK retries briefly, then the job goes to the retry queue, three attempts in all |
-| Every attempt fails | The job goes to the failed queue, and the API is told so the employee can type the details |
+| The AI service is slow or busy | The SDK retries briefly, then the worker waits and tries again, three attempts in all |
+| Every attempt fails | The event goes to the dead-letter topic, and the API is told so the employee can type the details |
 | The AI replies in the wrong shape | The reply is checked before use, and counts as a failed attempt |
 | Two managers decide at once | The update succeeds only if the expense is still `SUBMITTED`. The second manager sees what happened |
 | An expense waits in `PROCESSING` too long | After five minutes, a check moves it to `NEEDS_REVIEW` |
@@ -135,7 +132,7 @@ This setup gives at-least-once delivery. We do not claim "exactly once"; repeats
 ## 6. Reading a receipt
 
 1. The API accepts JPEG, PNG, WebP or PDF, up to 10 MB and 5 pages, and checks the real file type rather than the name.
-2. Images are rotated, resized and saved again, which also removes hidden data such as GPS location.
+2. The file is opened in a separate helper process with no access to the database or secrets, so a harmful file cannot stop the API. Images are rotated, resized and saved again, which also removes hidden data such as GPS location.
 3. The worker sends the file to Claude with a fixed output schema.
 4. Code, not AI, then checks the result.
 
@@ -172,9 +169,9 @@ Money is stored as whole numbers in the smallest unit (paise), never as decimals
 | `extractions` | id, expense_id, status, model, fields, input_tokens, output_tokens, duration_ms |
 | `audit_log` | id, expense_id, actor_id, action, before, after, created_at |
 | `category_limits` | category, max_total_minor |
-| `outbox` | event_id, type, payload, created_at, sent_at |
+| `outbox` | id, event_id (unique), topic, key, payload, created_at, sent_at |
 | `inbox` | event_id (unique), handled_at |
-| `failed_jobs` | id, queue, event, error, failed_at, resolved_at |
+| `failed_jobs` | id, topic, event, error, failed_at, resolved_at |
 
 - `extractions` keeps what the AI said, and `expenses` keeps what the employee confirmed. Comparing them shows how often people correct the AI.
 - `audit_log` can only be added to. The API's database user has no permission to change or delete its rows.
@@ -186,11 +183,11 @@ Money is stored as whole numbers in the smallest unit (paise), never as decimals
 | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/password` | Everyone | Session and own password |
 | `POST /expenses` | Employee | Upload a receipt and create an expense |
 | `GET /expenses?status=&page=` | Employee | Own expenses |
-| `GET /expenses/:id` | Owner, their manager, admin | Details, warnings and history |
-| `GET /expenses/:id/receipt` | Owner, their manager, admin | The receipt file |
+| `GET /expenses/:id` | Owner. After submitting, also their manager and admins | Details, warnings and history |
+| `GET /expenses/:id/receipt` | Same people | The receipt file |
 | `PATCH /expenses/:id` | Owner | Correct details during review |
 | `POST /expenses/:id/submit` | Owner | Send for approval |
-| `DELETE /expenses/:id` | Owner | Delete before submitting |
+| `DELETE /expenses/:id` | Owner | Delete before submitting. The file is removed, and the history stays |
 | `GET /approvals?page=` | Manager, admin | Expenses waiting for their decision |
 | `POST /expenses/:id/approve`, `POST /expenses/:id/reject` | Manager, admin | Decide |
 | `GET/POST/PATCH /admin/users`, `POST /admin/users/:id/reset-password` | Admin | People |
@@ -253,15 +250,15 @@ Prices from [Anthropic's price list](https://platform.claude.com/docs/en/about-c
 
 Development runs entirely on your computer with Docker and costs nothing.
 
-For AWS, one small server runs all the containers. RabbitMQ runs in one of those containers, so no managed message service is needed. With a single server there is one copy of each queue, which is fine for a demo; a real company would run three. New AWS accounts get $100 in credit and can earn up to $100 more, valid for six months; people who already had an account do not qualify. **I have not confirmed the server price,** so we check it on AWS's own page and agree a limit before creating anything.
+For AWS, one small server runs all the containers. Kafka runs in one of those containers, because Amazon's managed Kafka is priced for much larger systems. With a single server there is one copy of each event, which is fine for a demo; a real company would run three. New AWS accounts get $100 in credit and can earn up to $100 more, valid for six months; people who already had an account do not qualify. **I have not confirmed the server price,** so we check it on AWS's own page and agree a limit before creating anything.
 
 The public demo uses sample receipts with saved results. Live AI reading is limited per day, so a visitor cannot run up your bill.
 
 ## 13. Testing
 
 - **Unit:** checks, money handling, status changes
-- **Integration:** API with real PostgreSQL and RabbitMQ in Docker
-- **Failure tests:** duplicate event, crash before sending, worker stopped mid-job, RabbitMQ stopped and restarted, AI failure, two managers deciding at once
+- **Integration:** API with real PostgreSQL and Kafka in Docker
+- **Failure tests:** duplicate event, crash before sending, worker stopped mid-job, Kafka stopped and restarted, AI failure, two managers deciding at once
 - **Permissions:** every route tried as the wrong person
 - **End to end:** upload to approval in a browser
 - All except the paid accuracy test run in GitHub Actions on every push
@@ -271,7 +268,7 @@ The public demo uses sample receipts with saved results. Live AI reading is limi
 | Step | Result you can see |
 |---|---|
 | 1. Foundation | Repository, Docker setup, database, login and roles |
-| 2. Upload | Receipts upload safely, and jobs appear in RabbitMQ |
+| 2. Upload | Receipts upload safely, and events reach Kafka |
 | 3. AI reading | Details appear on the review screen |
 | 4. Approval | Submit, approve, reject, warnings and audit history |
 | 5. Accuracy | Test set, model comparison and published score |
@@ -288,10 +285,10 @@ Paying people back, accounting software, several companies in one system, curren
 
 | Decision | Reason |
 |---|---|
-| RabbitMQ instead of Kafka | The work is separate jobs that need retries, not a stream to replay. It is also lighter to run |
-| `amqplib` client | The long-standing Node.js library for RabbitMQ, last released this month |
+| Kafka instead of RabbitMQ | It is a skill you want to show, and we use what it is good at: replay and several independent readers. The cost is more memory and setup |
+| Confluent's Kafka client | KafkaJS has had no release since February 2023. Confluent's was updated this month and has a similar API |
 | Only the API uses the database | One owner for the rules, and the AI worker cannot change an expense |
-| Express | You know it already, so your learning time goes to RabbitMQ and PostgreSQL |
+| Express | You know it already, so your learning time goes to Kafka and PostgreSQL |
 | PostgreSQL | Relations, transactions and constraints suit approvals, and CampusCart already shows MongoDB |
 | Files on disk locally, S3 when deployed | One small interface, and no extra program to run locally |
 | Original work only | No code, data or designs from any employer |

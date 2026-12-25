@@ -3,8 +3,12 @@ import { z } from "zod";
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DATABASE_URL: z.url(),
-  API_PORT: z.coerce.number().int().default(4000),
-  WEB_ORIGIN: z.url().default("http://localhost:5173"),
+  API_PORT: z.coerce.number().int().default(4100),
+  WEB_ORIGIN: z.url().default("http://localhost:5180"),
+  KAFKA_BROKERS: z.string().min(1).default("127.0.0.1:9094"),
+  // Keeps test events apart from real ones on the same broker.
+  TOPIC_PREFIX: z.string().default(""),
+  STORAGE_DIR: z.string().min(1).default("storage"),
   // How many proxies sit in front of the API. Needed to read the visitor's real address.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });

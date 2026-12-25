@@ -16,8 +16,10 @@ export const api = async <T>(method: Method, path: string, body?: unknown): Prom
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      // The browser sets the right type for a file upload by itself.
+      headers:
+        body === undefined || body instanceof FormData ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, "OFFLINE", "Could not reach ReceiptFlow. Check your connection and try again.");

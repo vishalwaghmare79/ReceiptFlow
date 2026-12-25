@@ -6,6 +6,7 @@
     "node": ">=22.12"
   },
   "workspaces": [
+    "packages/*",
     "apps/*"
   ],
   "scripts": {
@@ -33,6 +34,7 @@
   },
   "overrides": {
     "mysql2": "^3.27.0",
-    "effect": "^3.22.6"
+    "effect": "^3.22.6",
+    "tar": "^8.2.1"
   }
 }
