@@ -52,6 +52,17 @@ jobs:
         if: steps.fly.outputs.connected
       - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
         if: steps.fly.outputs.connected
+      - name: Create the app the first time
+        if: steps.fly.outputs.connected
+        run: flyctl secrets list --app receiptflow > /dev/null 2>&1 || flyctl apps create receiptflow --org personal
+      - name: Send the app its settings
+        if: steps.fly.outputs.connected
+        env:
+          APP_SETTINGS: ${{ secrets.APP_SETTINGS }}
+        run: |
+          if [ -n "$APP_SETTINGS" ]; then
+            printf '%s\n' "$APP_SETTINGS" | flyctl secrets import --app receiptflow --stage
+          fi
       # Built here, because Fly's own builders are paid from the monthly allowance.
       # --ha=false keeps it to one server.
       - name: Deploy

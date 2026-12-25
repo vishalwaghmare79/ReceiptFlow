@@ -1,78 +1,45 @@
-# Connects this repository to Fly.io. Run it once, in your own terminal, from the project folder:
+# Lets GitHub deploy this project to Fly.io. Run it in your own terminal:
 #   powershell -ExecutionPolicy Bypass -File deploy\connect-fly.ps1
-# Passwords and tokens go straight to Fly and GitHub. They are not shown or saved on this computer.
+# Later, to replace only the Fly token, add -TokenOnly.
+# Everything goes straight to GitHub's secrets. Nothing is shown or saved on this computer.
+param([switch]$TokenOnly)
 $ErrorActionPreference = "Stop"
-$App = "receiptflow"
 $Repository = "vishalwaghmare79/ReceiptFlow"
 
-function Assert-Success($What) {
-    if ($LASTEXITCODE -ne 0) { throw "$What did not work. Nothing after this step was done." }
+function Save-Secret($Name, $Value) {
+    $Value | gh secret set $Name --repo $Repository
+    if ($LASTEXITCODE -ne 0) { throw "Saving $Name on GitHub did not work." }
 }
 
-function Find-Flyctl {
-    $command = Get-Command flyctl -ErrorAction SilentlyContinue
-    if ($command) { return $command.Source }
-    # Where winget puts it. A terminal that was already open does not know about it yet.
-    $link = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links\flyctl.exe"
-    if (Test-Path $link) { return $link }
-    return $null
-}
-
-$fly = Find-Flyctl
-if (-not $fly) {
-    Write-Host "Installing Fly's official tool, flyctl..."
-    winget install --id Fly-io.flyctl --exact --source winget --accept-package-agreements --accept-source-agreements
-    $fly = Find-Flyctl
-    if (-not $fly) { throw "flyctl was not found. Close this terminal, open a new one, and run this again." }
-}
-
-Write-Host "`n1. Log in to Fly (your browser may open)"
-# Windows PowerShell treats any hidden error text as a failure, so that is allowed for this one check.
-$ErrorActionPreference = "Continue"
-& $fly auth whoami 2>$null
-$loggedIn = $LASTEXITCODE -eq 0
-$ErrorActionPreference = "Stop"
-if (-not $loggedIn) {
-    & $fly auth login
-    Assert-Success "Logging in to Fly"
-}
-
-Write-Host "`n2. Create the app '$App'"
-$apps = & $fly apps list --json | ConvertFrom-Json
-Assert-Success "Reading your apps"
-if ($apps.Name -contains $App) {
-    Write-Host "It already exists."
-} else {
-    & $fly apps create $App --org personal
-    Assert-Success "Creating the app"
-}
-
-Write-Host "`n3. Choose the first admin. You will change this password when you first log in."
-$email = (Read-Host "Admin email").Trim()
-if ($email -notmatch '^\S+@\S+\.\S+$') { throw "That is not an email address." }
-$secure = Read-Host "Temporary password, at least 12 characters" -AsSecureString
-$password = (New-Object System.Net.NetworkCredential("", $secure)).Password
-if ($password -notmatch '^[\x21-\x7E]{12,128}$') {
-    throw "Use 12 to 128 letters, numbers and symbols, without spaces."
-}
-$settings = @("ADMIN_EMAIL=$email", "ADMIN_PASSWORD=$password")
-
-# The AI settings are optional. Without a key, receipts are typed by hand.
-$envFile = Join-Path (Split-Path $PSScriptRoot) ".env"
-if (Test-Path $envFile) {
-    $ai = @(Get-Content $envFile | Where-Object { $_ -match '^AI_[A-Z_]+=\S' })
-    if ($ai -match '^AI_API_KEY=') {
-        $answer = Read-Host "Use the AI key from your .env file on the live site too? (y/n)"
-        if ($answer -eq "y") { $settings += $ai }
+if (-not $TokenOnly) {
+    Write-Host "`n1. Choose the first admin. You will change this password when you first log in."
+    $email = (Read-Host "Admin email").Trim()
+    if ($email -notmatch '^\S+@\S+\.\S+$') { throw "That is not an email address." }
+    $secure = Read-Host "Temporary password, at least 12 characters (it stays invisible)" -AsSecureString
+    $password = (New-Object System.Net.NetworkCredential("", $secure)).Password
+    if ($password -notmatch '^[\x21-\x7E]{12,128}$') {
+        throw "Use 12 to 128 letters, numbers and symbols, without spaces."
     }
+    $settings = @("ADMIN_EMAIL=$email", "ADMIN_PASSWORD=$password")
+
+    # The AI settings are optional. Without a key, receipts are typed by hand.
+    $envFile = Join-Path (Split-Path $PSScriptRoot) ".env"
+    if (Test-Path $envFile) {
+        $ai = @(Get-Content $envFile | Where-Object { $_ -match '^AI_[A-Z_]+=\S' } |
+            ForEach-Object { $_ -replace '^(\w+)=(["''])(.*)\2\s*$', '$1=$3' })
+        if ($ai -match '^AI_API_KEY=.') {
+            $answer = Read-Host "Use the AI key from your .env file on the live site too? (y/n)"
+            if ($answer -eq "y") { $settings += $ai }
+        }
+    }
+    Save-Secret "APP_SETTINGS" ($settings -join "`n")
 }
-$settings | & $fly secrets import --app $App --stage
-Assert-Success "Saving the settings on Fly"
 
-Write-Host "`n4. Allow GitHub to deploy this one app for a year"
-$token = & $fly tokens create deploy --app $App --name "github-actions" --expiry 8760h
-Assert-Success "Creating the deploy token"
-$token | gh secret set FLY_API_TOKEN --repo $Repository
-Assert-Success "Saving the token on GitHub"
+Write-Host "`n2. Create a token on Fly's website and press its copy button. Then come back here."
+Read-Host "Press Enter when the token is copied" | Out-Null
+$token = "$(Get-Clipboard -Raw)".Trim()
+if ($token -notmatch '^(FlyV1 )?fm\d_\S+$') { throw "The clipboard does not hold a Fly token. Copy it and run this again." }
+Save-Secret "FLY_API_TOKEN" $token
+Set-Clipboard -Value " "
 
-Write-Host "`nDone. The next push to main will be deployed to https://$App.fly.dev"
+Write-Host "`nDone. The next push to main will be deployed."
