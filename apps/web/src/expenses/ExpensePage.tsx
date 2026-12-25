@@ -3,26 +3,19 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../lib/api";
-import { formatDateTime } from "../lib/dates";
 import type { ExpenseDetails, ExpenseStatus } from "../lib/types";
 import { usePageTitle } from "../lib/usePageTitle";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { FormError, LoadError, Loading, PageHeader } from "../ui/States";
+import { Decision } from "./Decision";
 import { DetailsForm } from "./DetailsForm";
+import { ExpenseSummary } from "./ExpenseSummary";
+import { History } from "./History";
 import { StatusBadge } from "./StatusBadge";
 
 const REFRESH_MS = 2_000;
 const DELETABLE: ExpenseStatus[] = ["PROCESSING", "NEEDS_REVIEW"];
-
-const ACTIONS: Record<string, string> = {
-  UPLOADED: "Receipt uploaded",
-  READING_TIMED_OUT: "The receipt was not read in time",
-  READ: "Details read from the receipt",
-  READING_FAILED: "The receipt could not be read",
-  READING_RETRIED: "Reading tried again",
-  EDITED: "Details changed",
-};
 
 const DeleteDialog = ({ id, onClose }: { id: string; onClose: () => void }) => {
   const client = useQueryClient();
@@ -93,11 +86,11 @@ export const ExpensePage = () => {
   return (
     <>
       <Link
-        to="/"
+        to={expense && !expense.isOwn ? "/approvals" : "/"}
         className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-muted underline-offset-4 hover:text-text hover:underline"
       >
         <ArrowLeft size={18} aria-hidden="true" />
-        My expenses
+        {expense && !expense.isOwn ? "Approvals" : "My expenses"}
       </Link>
       {details.isPending && <Loading />}
       {details.isError && !expense && (
@@ -121,21 +114,15 @@ export const ExpensePage = () => {
                 </p>
               )}
               {expense.status === "NEEDS_REVIEW" && <DetailsForm expense={expense} />}
-              <section aria-labelledby="history" className="rounded-lg border border-line bg-paper p-4">
-                <h2 id="history" className="mb-3 font-semibold">
-                  History
-                </h2>
-                <ol className="space-y-3">
-                  {expense.history.map((entry) => (
-                    <li key={entry.id}>
-                      <p>{ACTIONS[entry.action] ?? entry.action}</p>
-                      <p className="text-sm text-muted">
-                        {entry.actor?.name ?? "ReceiptFlow"}, {formatDateTime(entry.createdAt)}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-              </section>
+              {expense.submittedAt && (
+                <>
+                  {/* A decision comes after what it is based on. A result comes first. */}
+                  {!expense.canDecide && <Decision expense={expense} />}
+                  <ExpenseSummary expense={expense} />
+                  {expense.canDecide && <Decision expense={expense} />}
+                </>
+              )}
+              <History entries={expense.history} currency={expense.currency} />
               {DELETABLE.includes(expense.status) && (
                 <Button variant="secondary" className="w-full text-reject" onClick={() => setDeleting(true)}>
                   Delete expense

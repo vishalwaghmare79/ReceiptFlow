@@ -9,6 +9,7 @@ import { blockCrossSite, requireLogin, requireOwnPassword, requireRole } from ".
 import { authRoutes } from "./auth/routes.js";
 import { config } from "./config.js";
 import { db } from "./db.js";
+import { approvalRoutes } from "./expenses/approvals.js";
 import { expenseRoutes } from "./expenses/routes.js";
 import { errorHandler, unknownRoute } from "./errors.js";
 import { logger } from "./logger.js";
@@ -59,6 +60,7 @@ export const createApp = () => {
   api.use("/admin", admin);
 
   api.use("/expenses", requireLogin, requireOwnPassword, expenseRoutes());
+  api.use("/approvals", requireLogin, requireOwnPassword, approvalRoutes);
 
   app.use("/api", api, unknownRoute);
   if (config.WEB_DIR) app.use(website(config.WEB_DIR));

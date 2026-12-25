@@ -39,33 +39,35 @@ enum ExpenseStatus {
 }
 
 model User {
-  id                 String    @id @default(uuid(7)) @db.Uuid
+  id                 String       @id @default(uuid(7)) @db.Uuid
   name               String
   /// Always stored in lower case. The database checks this too.
-  email              String    @unique
-  passwordHash       String    @map("password_hash")
-  mustChangePassword Boolean   @default(true) @map("must_change_password")
-  role               Role      @default(EMPLOYEE)
-  active             Boolean   @default(true)
-  teamId             String?   @map("team_id") @db.Uuid
-  team               Team?     @relation("TeamMembers", fields: [teamId], references: [id], onDelete: Restrict)
-  managedTeams       Team[]    @relation("TeamManager")
+  email              String       @unique
+  passwordHash       String       @map("password_hash")
+  mustChangePassword Boolean      @default(true) @map("must_change_password")
+  role               Role         @default(EMPLOYEE)
+  active             Boolean      @default(true)
+  teamId             String?      @map("team_id") @db.Uuid
+  team               Team?        @relation("TeamMembers", fields: [teamId], references: [id], onDelete: Restrict)
+  managedTeams       Team[]       @relation("TeamManager")
   sessions           Session[]
-  expenses           Expense[]
+  expenses           Expense[]    @relation("Submitter")
+  decisions          Expense[]    @relation("Decider")
   actions            AuditEntry[]
-  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([teamId])
   @@map("users")
 }
 
 model Team {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  name      String   @unique
-  managerId String?  @map("manager_id") @db.Uuid
-  manager   User?    @relation("TeamManager", fields: [managerId], references: [id], onDelete: Restrict)
-  members   User[]   @relation("TeamMembers")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id        String    @id @default(uuid(7)) @db.Uuid
+  name      String    @unique
+  managerId String?   @map("manager_id") @db.Uuid
+  manager   User?     @relation("TeamManager", fields: [managerId], references: [id], onDelete: Restrict)
+  members   User[]    @relation("TeamMembers")
+  expenses  Expense[]
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([managerId])
   @@map("teams")
@@ -93,26 +95,38 @@ model CategoryLimit {
 }
 
 model Expense {
-  id         String        @id @default(uuid(7)) @db.Uuid
-  employeeId String        @map("employee_id") @db.Uuid
-  employee   User          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
-  status     ExpenseStatus @default(PROCESSING)
-  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  merchant    String?
-  purchasedOn DateTime?    @map("purchased_on") @db.Date
-  currency    String?      @db.Char(3)
+  id           String        @id @default(uuid(7)) @db.Uuid
+  employeeId   String        @map("employee_id") @db.Uuid
+  employee     User          @relation("Submitter", fields: [employeeId], references: [id], onDelete: Restrict)
+  status       ExpenseStatus @default(PROCESSING)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  merchant     String?
+  purchasedOn  DateTime?     @map("purchased_on") @db.Date
+  currency     String?       @db.Char(3)
   /// Amounts are in hundredths, for example paise.
-  totalMinor  BigInt?      @map("total_minor")
-  taxMinor    BigInt?      @map("tax_minor")
-  category    Category?
+  totalMinor   BigInt?       @map("total_minor")
+  taxMinor     BigInt?       @map("tax_minor")
+  category     Category?
   /// When the employee first saved the details. After that, the AI never changes them.
-  editedAt    DateTime?    @map("edited_at") @db.Timestamptz(3)
-  receipt    Receipt?
-  history    AuditEntry[]
-  extractions Extraction[]
+  editedAt     DateTime?     @map("edited_at") @db.Timestamptz(3)
+  submittedAt  DateTime?     @map("submitted_at") @db.Timestamptz(3)
+  /// The employee's team when they submitted. That team's manager decides, even if the employee moves.
+  teamId       String?       @map("team_id") @db.Uuid
+  team         Team?         @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  /// What the checks found when it was submitted.
+  warnings     Json          @default("[]")
+  decidedById  String?       @map("decided_by") @db.Uuid
+  decidedBy    User?         @relation("Decider", fields: [decidedById], references: [id], onDelete: Restrict)
+  decidedAt    DateTime?     @map("decided_at") @db.Timestamptz(3)
+  rejectReason String?       @map("reject_reason")
+  receipt      Receipt?
+  history      AuditEntry[]
+  extractions  Extraction[]
 
   @@index([employeeId, createdAt(sort: Desc)])
   @@index([status, createdAt])
+  @@index([teamId])
+  @@index([purchasedOn, totalMinor])
   @@map("expenses")
 }
 

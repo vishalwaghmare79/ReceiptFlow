@@ -8,7 +8,7 @@ import { afterAll, beforeEach, expect, test, vi } from "vitest";
 import { db } from "../src/db.js";
 import { createExpense, releaseStuckExpenses } from "../src/expenses/service.js";
 import { files } from "../src/expenses/files.js";
-import { addUser, app, emptyDatabase, loginAs } from "./helpers.js";
+import { addExpenseIn, addUser, app, emptyDatabase, loginAs } from "./helpers.js";
 
 type Agent = Awaited<ReturnType<typeof loginAs>>;
 let kavya: Agent;
@@ -159,7 +159,7 @@ test("deleting removes the file but keeps the history, and only works before sub
   expect(history.map((entry) => entry.action)).toEqual(["UPLOADED", "DELETED"]);
 
   for (const status of ["SUBMITTED", "APPROVED", "REJECTED"] as const) {
-    const kept = await db.expense.create({ data: { employeeId: kavyaId, status } });
+    const kept = await addExpenseIn(status, kavyaId);
     await kavya.delete(`/api/expenses/${kept.id}`).expect(409);
   }
 });
@@ -175,7 +175,7 @@ test("two deletes at once record only one", async () => {
 test("a receipt nobody reads within five minutes is handed to the employee", async () => {
   const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
   const add = (createdAt: Date, status: "PROCESSING" | "SUBMITTED") =>
-    db.expense.create({ data: { employeeId: kavyaId, createdAt, status } });
+    addExpenseIn(status, kavyaId, createdAt);
   const stuck = await add(minutesAgo(6), "PROCESSING");
   const recent = await add(minutesAgo(4), "PROCESSING");
   const submitted = await add(minutesAgo(60), "SUBMITTED");

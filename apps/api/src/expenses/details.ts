@@ -2,7 +2,7 @@ import { z } from "zod";
 import { db } from "../db.js";
 import { conflict, notFound } from "../errors.js";
 import { Category, ExpenseStatus } from "../generated/prisma/client.js";
-import { ownExpense } from "./service.js";
+import { ownExpense } from "./access.js";
 
 const LARGEST_AMOUNT = 9_999_999_999;
 const currencies = new Set(Intl.supportedValuesOf("currency"));

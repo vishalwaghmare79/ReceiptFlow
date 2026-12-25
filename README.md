@@ -2,7 +2,7 @@
 
 Turns a photo of a receipt into an expense that a manager can approve. AI fills in the form, and people make the decisions.
 
-**Status:** in development. Accounts, roles, teams, spending limits, receipt uploads and AI reading work. Approvals are next, followed by a published accuracy score. The full plan is in [docs/design.md](docs/design.md).
+**Status:** in development. Accounts, roles, teams, spending limits, receipt uploads, AI reading and approvals work. A published accuracy score is next. The full plan is in [docs/design.md](docs/design.md).
 
 ## What works now
 
@@ -13,6 +13,9 @@ Turns a photo of a receipt into an expense that a manager can approve. AI fills 
 - Employees upload a photo or PDF of a receipt, follow its status and delete it before submitting
 - An AI worker reads each receipt and fills in the shop, date, amounts and category
 - Employees check and correct the details, and can type them when the AI is not available
+- Employees submit an expense, and their manager approves it or rejects it with a reason
+- Managers see warnings, such as a repeated receipt or a total above the limit
+- Every expense shows its full history, including what the employee corrected
 - Admins see receipts that could not be read, and can try them again
 
 ## Tech stack
@@ -91,6 +94,14 @@ npm run typecheck
 - **A late answer never replaces** what the employee has already saved.
 - **Each AI service is tested** against a stand-in, so the tests cost nothing and need no key.
 
+### Approvals
+
+- **Nobody decides on their own expense.** Managers decide for their team's employees. Admins decide for managers, for other admins and for teams without a manager.
+- **Two decisions at once cannot both count.** The expense is locked while someone decides, and the second person is told what already happened. A test runs this repeatedly.
+- **The database checks the main rules too.** PostgreSQL refuses a decision on your own expense, a rejection without a reason, or a submitted expense with missing details, even if the code has a mistake.
+- **Warnings never decide anything.** They point out repeated receipts, totals above the limit and unusual dates, and a person chooses.
+- **A repeated receipt can belong to another team.** The manager still gets the warning, but the link only appears for people who may open that expense.
+
 ### Is Kafka too much for this?
 
 For this amount of work, yes. A job queue would be lighter. Kafka is here because several services will read the same events independently, and because events can be replayed after fixing a bug.
@@ -116,6 +127,6 @@ docker run --memory 1g -p 4100:4100 -v receiptflow-data:/data -e WEB_ORIGIN=http
 ## Known limits
 
 - Receipt files are kept on the server's disk, so there can be only one server. More would need shared storage such as S3.
-
+- With only one admin, that admin's own expenses wait until there is a second one.
 - Login attempts are counted in memory, so running several API servers would need a shared counter.
 - There is no "forgot password" email yet. An admin resets passwords.

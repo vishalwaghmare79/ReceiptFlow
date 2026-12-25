@@ -28,8 +28,12 @@ export const DetailsForm = ({ expense }: { expense: ExpenseDetails }) => {
   const client = useQueryClient();
   const [amountErrors, setAmountErrors] = useState<{ totalMinor?: string; taxMinor?: string }>({});
   const save = useMutation({
-    mutationFn: (details: Details) => api("PATCH", `/expenses/${expense.id}`, details),
-    onSuccess: () =>
+    mutationFn: async ({ details, submit }: { details: Details; submit: boolean }) => {
+      await api("PATCH", `/expenses/${expense.id}`, details);
+      if (submit) await api("POST", `/expenses/${expense.id}/submit`);
+    },
+    // Also after an error, because the details may be saved even if submitting failed.
+    onSettled: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: ["expense", expense.id] }),
         client.invalidateQueries({ queryKey: ["expenses"] }),
@@ -42,6 +46,7 @@ export const DetailsForm = ({ expense }: { expense: ExpenseDetails }) => {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const button = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const form = new FormData(event.currentTarget);
     const total = textOf(form, "total");
     const tax = textOf(form, "tax");
@@ -54,12 +59,15 @@ export const DetailsForm = ({ expense }: { expense: ExpenseDetails }) => {
     setAmountErrors(errors);
     if (Object.keys(errors).length > 0) return;
     save.mutate({
-      merchant: textOf(form, "merchant") || null,
-      purchasedOn: textOf(form, "purchasedOn") || null,
-      currency: textOf(form, "currency").toUpperCase() || null,
-      totalMinor,
-      taxMinor,
-      category: textOf(form, "category") || null,
+      submit: button?.value !== "later",
+      details: {
+        merchant: textOf(form, "merchant") || null,
+        purchasedOn: textOf(form, "purchasedOn") || null,
+        currency: textOf(form, "currency").toUpperCase() || null,
+        totalMinor,
+        taxMinor,
+        category: textOf(form, "category") || null,
+      },
     });
   };
 
@@ -126,7 +134,10 @@ export const DetailsForm = ({ expense }: { expense: ExpenseDetails }) => {
           ))}
         </SelectField>
         <Button type="submit" busy={save.isPending} className="w-full">
-          Save details
+          Submit for approval
+        </Button>
+        <Button type="submit" value="later" variant="secondary" disabled={save.isPending} className="w-full">
+          Save for later
         </Button>
         <p role="status" className="text-center text-sm text-approve empty:hidden">
           {save.isSuccess && "Saved"}

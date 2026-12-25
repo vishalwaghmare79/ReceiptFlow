@@ -6,26 +6,39 @@ import { currentUser } from "../auth/middleware.js";
 import { db } from "../db.js";
 import { HttpError, idParam, notFound, PAGE_SIZE, pageQuery } from "../errors.js";
 import { ExpenseStatus, type Prisma } from "../generated/prisma/client.js";
-import { detailColumns, detailsBody, saveDetails, toDetails } from "./details.js";
-import { createExpense, deleteExpense, ownExpense } from "./service.js";
+import { visibleTo } from "./access.js";
+import { approve, canDecide, deciderColumns, managerOf, reject, submit } from "./approvals.js";
+import { detailsBody, saveDetails } from "./details.js";
+import { createExpense, deleteExpense, expenseColumns, toExpense } from "./service.js";
 import { files } from "./files.js";
+import { withVisibleLinks } from "./warnings.js";
 
 const MAX_FILE_MB = 10;
+
+const rejectBody = z.object({
+  reason: z.string().trim().min(1, "Give a reason.").max(500, "Use at most 500 characters."),
+});
 
 const listQuery = pageQuery.extend({
   status: z.enum(ExpenseStatus).exclude(["DELETED"]).optional(),
 });
 
-const select = {
-  id: true,
-  status: true,
-  createdAt: true,
-  receipt: { select: { mimeType: true, pageCount: true } },
-  ...detailColumns,
-} satisfies Prisma.ExpenseSelect;
+const person = { select: { name: true } } as const;
 
-type ExpenseRow = Prisma.ExpenseGetPayload<{ select: typeof select }>;
-const toExpense = <Row extends ExpenseRow>(row: Row) => ({ ...row, ...toDetails(row) });
+const fullColumns = {
+  ...expenseColumns,
+  ...deciderColumns,
+  submittedAt: true,
+  decidedAt: true,
+  decidedBy: person,
+  rejectReason: true,
+  warnings: true,
+  history: {
+    select: { id: true, action: true, createdAt: true, actor: person, before: true, after: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  },
+  extractions: { select: { status: true }, orderBy: { createdAt: "desc" }, take: 1 },
+} satisfies Prisma.ExpenseSelect;
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -63,7 +76,7 @@ export const expenseRoutes = () => {
       throw new HttpError(400, "INVALID_RECEIPT", message, { receipt: message });
     }
     const { id } = await createExpense(currentUser(req).id, req.file.buffer);
-    const expense = await db.expense.findUniqueOrThrow({ where: { id }, select });
+    const expense = await db.expense.findUniqueOrThrow({ where: { id }, select: expenseColumns });
     res.status(201).json({ expense: toExpense(expense) });
   });
 
@@ -73,7 +86,7 @@ export const expenseRoutes = () => {
     const [expenses, total] = await Promise.all([
       db.expense.findMany({
         where,
-        select,
+        select: expenseColumns,
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         skip: (page - 1) * PAGE_SIZE,
         take: PAGE_SIZE,
@@ -90,26 +103,33 @@ export const expenseRoutes = () => {
 
   router.get("/:id", async (req, res) => {
     const { id } = idParam.parse(req.params);
-    const expense = await db.expense.findFirst({
-      where: ownExpense(id, currentUser(req).id),
-      select: {
-        ...select,
-        history: {
-          select: { id: true, action: true, createdAt: true, actor: { select: { name: true } } },
-          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        },
-        extractions: { select: { status: true }, orderBy: { createdAt: "desc" }, take: 1 },
+    const user = currentUser(req);
+    const expense = await db.expense.findFirst({ where: { id, ...visibleTo(user) }, select: fullColumns });
+    if (!expense) throw notFound("This expense");
+
+    const { extractions, history, warnings, employee, employeeId, team, ...rest } = expense;
+    res.json({
+      expense: {
+        ...toExpense(rest),
+        lastReading: extractions[0]?.status ?? null,
+        // Only corrections show what changed. The other entries speak for themselves.
+        history: history.map(({ before, after, ...entry }) =>
+          entry.action === "EDITED" ? { ...entry, before, after } : entry,
+        ),
+        warnings: await withVisibleLinks(warnings, user),
+        employee: { name: employee.name },
+        isOwn: employeeId === user.id,
+        canDecide: canDecide(user, expense),
+        // Null means that an admin decides.
+        manager: managerOf({ employeeId, employee, team })?.name ?? null,
       },
     });
-    if (!expense) throw notFound("This expense");
-    const { extractions, ...rest } = expense;
-    res.json({ expense: { ...toExpense(rest), lastReading: extractions[0]?.status ?? null } });
   });
 
   router.get("/:id/receipt", async (req, res) => {
     const { id } = idParam.parse(req.params);
     const expense = await db.expense.findFirst({
-      where: ownExpense(id, currentUser(req).id),
+      where: { id, ...visibleTo(currentUser(req)) },
       select: { receipt: true },
     });
     if (!expense?.receipt) throw notFound("This receipt");
@@ -122,6 +142,24 @@ export const expenseRoutes = () => {
   router.patch("/:id", async (req, res) => {
     const { id } = idParam.parse(req.params);
     await saveDetails(id, currentUser(req).id, detailsBody.parse(req.body));
+    res.status(204).end();
+  });
+
+  router.post("/:id/submit", async (req, res) => {
+    const { id } = idParam.parse(req.params);
+    await submit(id, currentUser(req));
+    res.status(204).end();
+  });
+
+  router.post("/:id/approve", async (req, res) => {
+    const { id } = idParam.parse(req.params);
+    await approve(id, currentUser(req));
+    res.status(204).end();
+  });
+
+  router.post("/:id/reject", async (req, res) => {
+    const { id } = idParam.parse(req.params);
+    await reject(id, currentUser(req), rejectBody.parse(req.body).reason);
     res.status(204).end();
   });
 

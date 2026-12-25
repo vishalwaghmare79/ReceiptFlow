@@ -43,6 +43,15 @@ export const Field = ({ label, hint, error, className = "", ...props }: Shared &
   );
 };
 
+export const TextAreaField = ({ label, hint, error, ...props }: Shared & ComponentProps<"textarea">) => {
+  const id = useId();
+  return (
+    <Wrapper id={id} label={label} hint={hint} error={error}>
+      <textarea {...describe(id, { hint, error })} className={`${control} ${border(error)}`} {...props} />
+    </Wrapper>
+  );
+};
+
 export const SelectField = ({ label, hint, error, ...props }: Shared & ComponentProps<"select">) => {
   const id = useId();
   return (

@@ -4,11 +4,24 @@ import { db } from "../db.js";
 import { conflict, notFound } from "../errors.js";
 import { ExpenseStatus, type Prisma } from "../generated/prisma/client.js";
 import { wakeOutbox } from "../messaging/outbox.js";
-import { prepareInHelper } from "./receiptHelper.js";
+import { ownExpense } from "./access.js";
+import { detailColumns, toDetails } from "./details.js";
 import { files } from "./files.js";
+import { prepareInHelper } from "./receiptHelper.js";
 
 const DELETABLE: ExpenseStatus[] = [ExpenseStatus.PROCESSING, ExpenseStatus.NEEDS_REVIEW];
 const PROCESSING_LIMIT = "5 minutes";
+
+export const expenseColumns = {
+  id: true,
+  status: true,
+  createdAt: true,
+  receipt: { select: { mimeType: true, pageCount: true } },
+  ...detailColumns,
+} satisfies Prisma.ExpenseSelect;
+
+type ExpenseRow = Prisma.ExpenseGetPayload<{ select: typeof expenseColumns }>;
+export const toExpense = <Row extends ExpenseRow>(row: Row) => ({ ...row, ...toDetails(row) });
 
 export const createExpense = async (employeeId: string, file: Buffer) => {
   const receipt = await prepareInHelper(file);
@@ -45,13 +58,6 @@ export const createExpense = async (employeeId: string, file: Buffer) => {
     throw error;
   }
 };
-
-// Someone else's expense looks the same as one that does not exist.
-export const ownExpense = (id: string, employeeId: string): Prisma.ExpenseWhereInput => ({
-  id,
-  employeeId,
-  status: { not: ExpenseStatus.DELETED },
-});
 
 export const deleteExpense = async (id: string, employeeId: string) => {
   const fileKey = await db.$transaction(async (tx) => {

@@ -3,7 +3,7 @@ import request from "supertest";
 import { createApp } from "../src/app.js";
 import { hashPassword } from "../src/auth/password.js";
 import { db } from "../src/db.js";
-import type { Role } from "../src/generated/prisma/client.js";
+import type { ExpenseStatus, Role } from "../src/generated/prisma/client.js";
 
 export const PASSWORD = "correct horse battery";
 const passwordHash = await hashPassword(PASSWORD);
@@ -29,4 +29,30 @@ export const loginAs = async (email: string, password = PASSWORD) => {
   const agent = app();
   await agent.post("/api/auth/login").send({ email, password }).expect(200);
   return agent;
+};
+
+/** An expense in any status, with everything the database requires for it. */
+export const addExpenseIn = async (status: ExpenseStatus, employeeId: string, createdAt = new Date()) => {
+  const decided = status === "APPROVED" || status === "REJECTED";
+  const decider = { email: "decider@test.dev", name: "Decider", passwordHash, role: "ADMIN" } as const;
+  return db.expense.create({
+    data: {
+      employee: { connect: { id: employeeId } },
+      status,
+      createdAt,
+      ...((decided || status === "SUBMITTED") && {
+        submittedAt: createdAt,
+        merchant: "Already sent",
+        purchasedOn: new Date("2026-12-01"),
+        currency: "INR",
+        totalMinor: 100,
+        category: "OTHER" as const,
+      }),
+      ...(decided && {
+        decidedAt: createdAt,
+        decidedBy: { connectOrCreate: { where: { email: decider.email }, create: decider } },
+      }),
+      ...(status === "REJECTED" && { rejectReason: "Test" }),
+    },
+  });
 };

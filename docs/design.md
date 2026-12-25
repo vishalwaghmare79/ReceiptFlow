@@ -1,6 +1,6 @@
 # ReceiptFlow design
 
-Status: steps 1 to 3 of the build order were finished on 25 December 2026. Kafka was confirmed as the message system the same day.
+Status: steps 1 to 4 of the build order were finished on 25 December 2026. Kafka was confirmed as the message system the same day.
 
 ReceiptFlow turns a photo of a receipt into an expense that a manager can approve. An employee uploads the receipt, AI fills in the details, the employee corrects them, and a manager decides. Every step is recorded.
 
@@ -14,7 +14,7 @@ The rule behind the design: **AI fills in the form, and people make the decision
 | Manager | Everything an employee can, plus approve or reject expenses from their own team |
 | Admin | Manage users, teams and spending limits, read the audit history, and decide on managers' expenses |
 
-Nobody can approve their own expense. A manager's own expenses go to an admin, and an admin's go to another admin.
+Nobody can approve their own expense. A manager's own expenses go to an admin, and an admin's go to another admin. Admins also decide when the employee's team has no manager.
 
 ## 2. How an expense moves
 
@@ -80,7 +80,7 @@ Every event uses `expenseId` as its Kafka key, so events for one expense stay in
 |---|---|---|---|
 | `receipt.uploaded.v1` | API | AI worker | A receipt is stored |
 | `receipt.extracted.v1` | AI worker | API | Reading finished, successfully or not |
-| `expense.decided.v1` | API | Notifier | A manager approves or rejects |
+| `expense.decided.v1` (version 2) | API | Notifier | A manager approves or rejects |
 | `receipt.uploaded.dlq.v1` | AI worker | API | Every attempt at a receipt failed |
 
 The API copies events from the last topic (the dead-letter topic) into the `failed_jobs` table, where an admin can retry or remove each one.
@@ -157,12 +157,12 @@ The chosen model must be able to read pictures. Some services do not accept PDFs
 |---|---|
 | Same file already uploaded | Warning: exact duplicate |
 | Same merchant, date and total in the company | Warning: possible duplicate |
-| Total above the category limit | Warning: over limit |
+| Total above the category limit | Warning: over limit. Limits are in rupees, so other currencies get a warning that the limit was not checked |
 | Date in the future, or older than 90 days | Warning: check the date |
 | Tax greater than the total | Warning: check the amounts |
 | Any required field missing | Employee must fill it before submitting |
 
-Warnings go to the manager. They never reject anything automatically.
+Warnings go to the manager. They never reject anything automatically. They are worked out once, when the expense is submitted, so later changes to a limit do not rewrite them.
 
 We will not show an AI "confidence" percentage, because a model's own confidence is not a measured probability. Empty fields and code checks are more honest signals.
 
@@ -179,7 +179,7 @@ Money is stored as whole numbers in the smallest unit (paise), never as decimals
 | `users` | id, name, email (unique), password_hash, must_change_password, role, active, team_id |
 | `teams` | id, name, manager_id |
 | `sessions` | id_hash, user_id, expires_at |
-| `expenses` | id, employee_id, team_id, status, merchant, purchased_on, currency, total_minor, tax_minor, category, edited_at, warnings, decided_by, decided_at, reject_reason |
+| `expenses` | id, employee_id, team_id, status, merchant, purchased_on, currency, total_minor, tax_minor, category, edited_at, submitted_at, warnings, decided_by, decided_at, reject_reason |
 | `receipts` | id, expense_id, file_key, file_hash, mime_type, page_count |
 | `extractions` | id, expense_id, status, event_id (unique), model, fields, input_tokens, output_tokens, duration_ms, error |
 | `audit_log` | id, expense_id, actor_id, action, before, after, created_at |

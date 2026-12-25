@@ -64,6 +64,11 @@ export const AppLayout = ({ user }: { user: CurrentUser }) => {
             <NavLink to="/" end className={linkClass}>
               My expenses
             </NavLink>
+            {user.role !== "EMPLOYEE" && (
+              <NavLink to="/approvals" className={linkClass}>
+                Approvals
+              </NavLink>
+            )}
             {user.role === "ADMIN" &&
               ADMIN_LINKS.map(({ to, text }) => (
                 <NavLink key={to} to={to} className={linkClass}>

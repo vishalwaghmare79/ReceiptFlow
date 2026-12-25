@@ -4,7 +4,7 @@ import { afterAll, beforeEach, expect, test } from "vitest";
 import { db } from "../src/db.js";
 import { handleResult } from "../src/expenses/results.js";
 import type { ExpenseStatus } from "../src/generated/prisma/client.js";
-import { addUser, emptyDatabase, loginAs } from "./helpers.js";
+import { addExpenseIn, addUser, emptyDatabase, loginAs } from "./helpers.js";
 
 type Agent = Awaited<ReturnType<typeof loginAs>>;
 let kavya: Agent;
@@ -34,8 +34,7 @@ const DETAILS = {
   category: "OFFICE_SUPPLIES",
 };
 
-const addExpense = (status: ExpenseStatus = "PROCESSING") =>
-  db.expense.create({ data: { employeeId: kavyaId, status } });
+const addExpense = (status: ExpenseStatus = "PROCESSING") => addExpenseIn(status, kavyaId);
 
 const send = (topic: string, value: object) =>
   handleResult({ topic, key: "k", value: JSON.stringify(value) });
@@ -119,9 +118,9 @@ test("a late reading helps an untouched expense, but never replaces what the emp
   expect(await db.extraction.count({ where: { expenseId: edited.id } })).toBe(1);
 
   for (const status of ["SUBMITTED", "APPROVED", "DELETED"] as const) {
-    const { id } = await addExpense(status);
-    await sendResult(id);
-    expect(await db.expense.findUniqueOrThrow({ where: { id } })).toMatchObject({ status, merchant: null });
+    const before = await addExpense(status);
+    await sendResult(before.id);
+    expect(await db.expense.findUniqueOrThrow({ where: { id: before.id } })).toEqual(before);
   }
 });
 

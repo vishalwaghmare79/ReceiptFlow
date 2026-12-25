@@ -58,11 +58,35 @@ export interface HistoryEntry {
   action: string;
   createdAt: string;
   actor: { name: string } | null;
+  /** Only for corrections: the values that changed. */
+  before?: Partial<Details>;
+  after?: Partial<Details>;
 }
+
+export type Warning =
+  | { code: "SAME_FILE" | "SAME_DETAILS"; expenseId: string | null }
+  | { code: "OVER_LIMIT"; limitMinor: number }
+  | { code: "LIMIT_NOT_CHECKED" | "FUTURE_DATE" | "OLD_DATE" | "TAX_ABOVE_TOTAL" };
 
 export interface ExpenseDetails extends Expense {
   history: HistoryEntry[];
   lastReading: "OK" | "FAILED" | null;
+  submittedAt: string | null;
+  decidedAt: string | null;
+  decidedBy: { name: string } | null;
+  rejectReason: string | null;
+  warnings: Warning[];
+  employee: { name: string };
+  isOwn: boolean;
+  canDecide: boolean;
+  /** Who decides. Null means an admin. */
+  manager: string | null;
+}
+
+export interface WaitingExpense extends Expense {
+  employee: { name: string };
+  submittedAt: string;
+  warningCount: number;
 }
 
 export const CATEGORY_NAMES: Record<string, string> = {
